@@ -949,8 +949,12 @@
         else this.r[k] = $$("input:checked", el).map(x => x.value);
         this.guardar();
         $("#d-sig").disabled = q.tipo === "uno" ? false : !this.r[k].length;
-        if (k === "quien") $("#d-sig").textContent = "Siguiente";
-        if (q.tipo === "uno") setTimeout(() => this.siguiente(), 180);
+        if (k === "quien") {
+          const t = this.flujo().length;
+          $("#d-sig").textContent = "Siguiente";
+          $(".paso", el).textContent = `1 de ${t}`;
+          $(".prog", el).setAttribute("aria-valuemax", t); $(".prog i", el).style.width = Math.round(100 / t) + "%";
+        }
       });
       $("#d-sig").onclick = () => this.siguiente();
       if (this.i > 0) $("#d-q").focus({ preventScroll: true });
