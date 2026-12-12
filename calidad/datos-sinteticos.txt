@@ -1,0 +1,5 @@
+# RUT y correos sintéticos permitidos (uno por línea). Solo datos inventados.
+11111111-1
+22222222-2
+12345678-5
+76000000-0
