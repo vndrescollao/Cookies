@@ -93,6 +93,7 @@ main{max-width:1180px;margin:0 auto;padding:var(--sp6) var(--sp6) var(--sp7)}
 .tabla{width:100%;border-collapse:collapse;font:var(--t-table)}
 .tabla th{text-align:left;font-weight:500;color:var(--mut);padding:var(--sp2);border-bottom:1px solid var(--rule)}
 .tabla td{padding:var(--sp3) var(--sp2);border-bottom:1px solid var(--line);vertical-align:top}
+.tabla td:nth-child(3){white-space:nowrap}
 .tabla tr.h{cursor:pointer}
 .tabla tr.h:hover td{background:var(--surf)}
 .tabla tr.h[aria-expanded=true] td{background:var(--surf);border-bottom-color:transparent}
