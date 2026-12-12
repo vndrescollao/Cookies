@@ -115,6 +115,7 @@ comportamiento sin editar al llamador; solo existe de verdad cuando hay al menos
 
 | Módulo | Interfaz | Qué esconde |
 |---|---|---|
+| `leyes` | `fundamentos(temas)`, `con_citas(schema)`, `revisar(salida, entregados)`, `cita(id)` | Corpus legal versionado y validación de citas: ningún artículo inventado llega a la persona (ADR 0018). |
 | `llm` | `ask_json(system, user, schema, role=…) -> dict \| None`, `available(role)`, `describe(role)`, `policy()` | Ruteo por rol con dos niveles de modelo (fuerte: Opus 5.5 para resolución, análisis, derechos e inferencia; rápido: Sonnet 5.5 para cartas, clasificar columnas y prueba; ambos con esfuerzo medio, cambiables con `ARGUS_MODELO_<ROL>` y `ARGUS_ESFUERZO_<ROL>`). Los sensibles van al modelo local o, sin él, a Anthropic con ZDR declarada; ADR 0014), proveedor (Anthropic, OpenAI o local compatible con OpenAI), esfuerzo, respaldo del servidor, validación de la salida contra el esquema, reintento, rechazos (ADR 0012). **Costura real**: tres adaptadores. |
 | `audit` | `log(actor, action, **detalle)`, `entries()`, `verify()` | Cadena de hashes, firma, orden, detección del punto de quiebre. |
 | `attest` | `sign(payload) -> str`, `verify(payload, firma) -> bool`, `public_pem()` | Ed25519, forma canónica, versión, ubicación de claves (ADR 0006). |
@@ -467,7 +468,7 @@ VIH» (k ≈ 150): conserva la pregunta y deja la salud intacta.
 
 ## 12. Qué está probado y qué no
 
-`pytest` corre 90 pruebas. Con `ARGUS_TEST_PG_URL` apuntando a un Postgres, las de remediación corren
+`pytest` corre 96 pruebas. Con `ARGUS_TEST_PG_URL` apuntando a un Postgres, las de remediación corren
 también contra él.
 
 | Afirmación | Prueba | Estado |
@@ -501,6 +502,9 @@ también contra él.
 | Una búsqueda se corta por tiempo o por tope de herramientas y entrega lo parcial | `test_time_budget_cuts_a_slow_search`, `test_tool_cap_cuts_cleanly_and_keeps_partial_results` | medido |
 | El modelo recibe el tiempo que le queda y el catálogo de herramientas | `test_model_gets_remaining_time_and_tool_catalog` | medido (modelo simulado) |
 | Un nombre que no está en los perfiles no devuelve nada inventado | `test_unknown_name_finds_nothing_and_invents_nothing` | medido |
+| Ninguna cita legal inventada o no entregada en el prompt llega a la persona | `test_invented_or_not_given_citations_are_dropped`, `test_takedown_prompt_carries_law_and_output_is_validated` | medido (modelo simulado) |
+| Todo artículo citado por el código existe en el corpus | `test_every_id_used_in_code_exists` | medido |
+| Extractos legales contra el texto oficial de BCN | — | **no medido** (BCN no respondió desde la nube; fuentes: Diario Oficial, Justia, iura.cl) |
 | Cada rol usa su modelo (Opus o Sonnet) y esfuerzo, cambiables por rol | `test_each_role_gets_its_model_and_effort` | medido (cliente simulado) |
 | Cada formato se corrige sobre una copia y el original no cambia | `test_each_example_is_analyzed_and_corrected_on_a_copy` | medido (5 formatos) |
 | El Detalle de cambios no muestra RUT ni tarjetas completas | idem | medido |
@@ -575,3 +579,4 @@ En forma de cortes verticales: cada uno atraviesa todas las capas y se puede dem
 | [0015](docs/adr/0015-bot-con-motor-unico-y-adaptadores.md) | Bot: un motor de chat determinista y un adaptador por canal |
 | [0016](docs/adr/0016-archivo-corregido-sobre-copia.md) | Archivo corregido: siempre sobre una copia, con el detalle de cada cambio |
 | [0017](docs/adr/0017-presupuesto-por-tarea.md) | Presupuesto por Tarea: tiempo total, topes de llamadas y corte limpio |
+| [0018](docs/adr/0018-fundamentos-legales-citables.md) | Fundamentos legales: corpus versionado y citas validadas por código |

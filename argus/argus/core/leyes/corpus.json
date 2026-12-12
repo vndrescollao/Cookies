@@ -1,0 +1,458 @@
+{
+ "normas": [
+  {
+   "id": "L19628",
+   "nombre": "Ley 19.628",
+   "titulo": "Sobre protección de la vida privada",
+   "url": "https://www.bcn.cl/leychile/navegar?idNorma=141599",
+   "vigencia": "vigente hasta el 14-oct-2027"
+  },
+  {
+   "id": "L20584",
+   "nombre": "Ley 20.584",
+   "titulo": "Derechos y deberes de los pacientes",
+   "url": "https://www.bcn.cl/leychile/navegar?idNorma=1039348",
+   "vigencia": "vigente"
+  },
+  {
+   "id": "L19628-2027",
+   "nombre": "Ley 19.628 (texto fijado por la Ley 21.719)",
+   "titulo": "Protección de datos personales",
+   "url": "https://www.bcn.cl/leychile/navegar?idNorma=1209272",
+   "vigencia": "rige desde el 15-oct-2027 (Ley 21.855)"
+  }
+ ],
+ "articulos": [
+  {
+   "id": "L19628-A2F",
+   "norma": "L19628",
+   "articulo": "art. 2° letra f)",
+   "titulo": "Qué es un dato personal",
+   "extracto": "Datos de carácter personal o datos personales, los relativos a cualquier información concerniente a personas naturales […]",
+   "resumen": "Dato personal es cualquier información sobre una persona natural identificada o identificable.",
+   "temas": [
+    "definiciones",
+    "identificable"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A2",
+   "norma": "L19628",
+   "articulo": "art. 2° letra g)",
+   "titulo": "Qué es un dato sensible",
+   "extracto": "Datos sensibles, aquellos datos personales que se refieren a las características físicas o morales de las personas […]",
+   "resumen": "Son sensibles los datos sobre la vida privada o íntima: entre otros, salud física o psíquica, origen racial, ideologías, creencias religiosas y vida sexual.",
+   "temas": [
+    "definiciones",
+    "datos_sensibles",
+    "salud"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A2N",
+   "norma": "L19628",
+   "articulo": "art. 2° letra ñ)",
+   "titulo": "Quién es el titular",
+   "extracto": "Titular de los datos, la persona natural a la que se refieren los datos de carácter personal.",
+   "resumen": "El titular es la persona a quien se refieren los datos.",
+   "temas": [
+    "definiciones",
+    "derechos"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A4",
+   "norma": "L19628",
+   "articulo": "art. 4°",
+   "titulo": "Cuándo se pueden tratar datos",
+   "extracto": "El tratamiento de los datos personales sólo puede efectuarse cuando esta ley u otras disposiciones legales lo autoricen […] La autorización debe constar por escrito.",
+   "resumen": "Solo se tratan datos con autorización legal o consentimiento expreso del titular, que debe constar por escrito.",
+   "temas": [
+    "licitud",
+    "consentimiento"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A7",
+   "norma": "L19628",
+   "articulo": "art. 7°",
+   "titulo": "Secreto",
+   "extracto": "Las personas que trabajan en el tratamiento de datos personales, tanto en organismos públicos como privados, están obligadas […]",
+   "resumen": "Quien trabaja con datos personales de fuentes no públicas debe guardar secreto, incluso después de dejar el cargo.",
+   "temas": [
+    "seguridad",
+    "empresas"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A9",
+   "norma": "L19628",
+   "articulo": "art. 9°",
+   "titulo": "Finalidad",
+   "extracto": "Los datos personales deben utilizarse sólo para los fines para los cuales hubieren sido recolectados […]",
+   "resumen": "Los datos se usan solo para el fin con que se recolectaron y deben estar exactos y actualizados.",
+   "temas": [
+    "finalidad",
+    "empresas",
+    "retencion"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A10",
+   "norma": "L19628",
+   "articulo": "art. 10",
+   "titulo": "Datos sensibles",
+   "extracto": "No pueden ser objeto de tratamiento los datos sensibles, salvo cuando la ley lo autorice, exista consentimiento del titular […]",
+   "resumen": "Los datos sensibles no se pueden tratar, salvo autorización legal, consentimiento del titular o que sean necesarios para beneficios de salud.",
+   "temas": [
+    "datos_sensibles",
+    "salud",
+    "empresas",
+    "licitud"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A11",
+   "norma": "L19628",
+   "articulo": "art. 11",
+   "titulo": "Deber de cuidado",
+   "extracto": "El responsable de los registros o bases donde se almacenen datos personales con posterioridad a su recolección deberá cuidar […]",
+   "resumen": "El responsable debe cuidar los datos con diligencia y responde de los daños.",
+   "temas": [
+    "seguridad",
+    "empresas"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A12",
+   "norma": "L19628",
+   "articulo": "art. 12",
+   "titulo": "Derechos del titular",
+   "extracto": "Toda persona tiene derecho a exigir a quien sea responsable de un banco, que se dedique en forma pública o privada […]",
+   "resumen": "La persona puede pedir saber qué datos suyos se tienen, su origen, finalidad y a quién se comunican, y pedir su modificación, eliminación o bloqueo.",
+   "temas": [
+    "derechos",
+    "eliminacion",
+    "acceso"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L19628-A16",
+   "norma": "L19628",
+   "articulo": "art. 16 inc. 1°",
+   "titulo": "Plazo y reclamo",
+   "extracto": "Si el responsable del registro o banco de datos no se pronunciare sobre la solicitud del requirente dentro de dos días […]",
+   "resumen": "Si el responsable no responde en dos días hábiles, o lo rechaza por una causa distinta de la seguridad nacional, el titular puede recurrir al juez de letras en lo civil (habeas data).",
+   "temas": [
+    "plazos",
+    "derechos",
+    "eliminacion"
+   ],
+   "fuente": "https://chile.justia.com/nacionales/leyes/ley-n-19-628/gdoc"
+  },
+  {
+   "id": "L20584-A12",
+   "norma": "L20584",
+   "articulo": "art. 12",
+   "titulo": "La ficha clínica es dato sensible",
+   "extracto": "La ficha clínica es el instrumento obligatorio en el que se registra el conjunto de antecedentes […] será considerada como dato sensible, de conformidad con lo dispuesto en la letra g) del artículo 2º […]",
+   "resumen": "La ficha clínica es obligatoria y toda su información es dato sensible según la Ley 19.628.",
+   "temas": [
+    "ficha_clinica",
+    "salud",
+    "datos_sensibles",
+    "empresas"
+   ],
+   "fuente": "https://iura.cl/20584/12"
+  },
+  {
+   "id": "L20584-A13",
+   "norma": "L20584",
+   "articulo": "art. 13",
+   "titulo": "Conservación y reserva de la ficha",
+   "extracto": "Los prestadores deberán conservar la ficha clínica por un período de al menos quince años. […]",
+   "resumen": "La ficha se conserva al menos quince años; terceros ajenos a la atención no tienen acceso, y quienes acceden deben guardar reserva.",
+   "temas": [
+    "ficha_clinica",
+    "retencion",
+    "salud",
+    "empresas"
+   ],
+   "fuente": "https://iura.cl/20584/13"
+  },
+  {
+   "id": "L19628-2027-A2F",
+   "norma": "L19628-2027",
+   "articulo": "art. 2° letra f)",
+   "titulo": "Dato personal: identificable directa o indirectamente",
+   "extracto": "",
+   "resumen": "Dato personal es cualquier información de una persona identificada o identificable; es identificable quien puede ser determinado directa o indirectamente, también por elementos de su identidad física, psíquica, económica, cultural o social, según los medios razonablemente usables.",
+   "temas": [
+    "definiciones",
+    "identificable"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A2G",
+   "norma": "L19628-2027",
+   "articulo": "art. 2° letra g)",
+   "titulo": "Datos personales sensibles",
+   "extracto": "",
+   "resumen": "Son sensibles, entre otros, los datos que revelan origen étnico, afiliación política o sindical, situación socioeconómica, creencias, datos de salud, perfil biológico, biometría, vida sexual, orientación sexual e identidad de género.",
+   "temas": [
+    "definiciones",
+    "datos_sensibles",
+    "salud"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A2K",
+   "norma": "L19628-2027",
+   "articulo": "art. 2° letra k)",
+   "titulo": "Anonimización",
+   "extracto": "",
+   "resumen": "Anonimizar es un procedimiento irreversible que impide vincular el dato a una persona; el dato anonimizado deja de ser dato personal.",
+   "temas": [
+    "definiciones",
+    "anonimizacion",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A2L",
+   "norma": "L19628-2027",
+   "articulo": "art. 2° letra l)",
+   "titulo": "Seudonimización",
+   "extracto": "",
+   "resumen": "Seudonimizar impide atribuir los datos a su titular sin información adicional, que debe guardarse separada y protegida.",
+   "temas": [
+    "definiciones",
+    "anonimizacion",
+    "seguridad",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A3",
+   "norma": "L19628-2027",
+   "articulo": "art. 3°",
+   "titulo": "Principios",
+   "extracto": "Los datos personales sólo pueden tratarse de manera lícita y leal.",
+   "resumen": "Principios de licitud y lealtad, finalidad, proporcionalidad (solo lo necesario y por el tiempo necesario), calidad, responsabilidad, seguridad, transparencia y confidencialidad.",
+   "temas": [
+    "licitud",
+    "finalidad",
+    "retencion",
+    "seguridad",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A4",
+   "norma": "L19628-2027",
+   "articulo": "art. 4°",
+   "titulo": "Derechos del titular",
+   "extracto": "",
+   "resumen": "El titular tiene derechos de acceso, rectificación, supresión, oposición, portabilidad y bloqueo; son personales e irrenunciables.",
+   "temas": [
+    "derechos",
+    "eliminacion"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A5",
+   "norma": "L19628-2027",
+   "articulo": "art. 5°",
+   "titulo": "Derecho de acceso",
+   "extracto": "",
+   "resumen": "El titular puede saber si se tratan sus datos, acceder a ellos y conocer su origen, finalidad, destinatarios y plazo de tratamiento.",
+   "temas": [
+    "derechos",
+    "acceso"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A7",
+   "norma": "L19628-2027",
+   "articulo": "art. 7°",
+   "titulo": "Derecho de supresión",
+   "extracto": "",
+   "resumen": "El titular puede pedir que se eliminen sus datos, entre otros casos, si ya no son necesarios, si revocó el consentimiento sin otra base legal o si el tratamiento es ilícito. No procede, entre otros, si hay obligación legal de conservarlos.",
+   "temas": [
+    "derechos",
+    "eliminacion",
+    "retencion"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A8",
+   "norma": "L19628-2027",
+   "articulo": "art. 8°",
+   "titulo": "Derecho de oposición",
+   "extracto": "",
+   "resumen": "El titular puede oponerse, entre otros, al tratamiento con fines de marketing directo y perfilamiento, y al tratamiento de datos de fuentes de acceso público sin otro fundamento.",
+   "temas": [
+    "derechos",
+    "eliminacion"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A8BIS",
+   "norma": "L19628-2027",
+   "articulo": "art. 8° bis",
+   "titulo": "Decisiones automatizadas",
+   "extracto": "",
+   "resumen": "El titular puede oponerse a decisiones basadas solo en tratamiento automatizado que le afecten significativamente, con derecho a explicación e intervención humana.",
+   "temas": [
+    "derechos",
+    "ia"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A11",
+   "norma": "L19628-2027",
+   "articulo": "art. 11",
+   "titulo": "Plazo de respuesta del responsable",
+   "extracto": "a más tardar dentro de los treinta días corridos siguientes a la fecha de ingreso de la solicitud",
+   "resumen": "El responsable responde la solicitud en 30 días corridos, prorrogables una vez; si no responde o la rechaza, el titular puede reclamar ante la Agencia.",
+   "temas": [
+    "plazos",
+    "derechos",
+    "eliminacion"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A12",
+   "norma": "L19628-2027",
+   "articulo": "art. 12",
+   "titulo": "Consentimiento",
+   "extracto": "",
+   "resumen": "El consentimiento debe ser libre, informado, específico, previo e inequívoco, y se puede revocar en cualquier momento; el responsable debe probarlo.",
+   "temas": [
+    "licitud",
+    "consentimiento"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A13",
+   "norma": "L19628-2027",
+   "articulo": "art. 13",
+   "titulo": "Otras bases de licitud",
+   "extracto": "",
+   "resumen": "Sin consentimiento se puede tratar datos, entre otros, por obligación legal, contrato, interés legítimo o defensa de un derecho; el responsable debe acreditarlo.",
+   "temas": [
+    "licitud",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A14QUINQUIES",
+   "norma": "L19628-2027",
+   "articulo": "art. 14 quinquies",
+   "titulo": "Medidas de seguridad",
+   "extracto": "El responsable de datos debe adoptar las medidas necesarias para resguardar el cumplimiento del principio de seguridad",
+   "resumen": "Las medidas consideran el estado de la técnica y el riesgo; incluyen seudonimización y cifrado, y el responsable debe acreditarlas tras un incidente.",
+   "temas": [
+    "seguridad",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A14SEXIES",
+   "norma": "L19628-2027",
+   "articulo": "art. 14 sexies",
+   "titulo": "Reporte de vulneraciones",
+   "extracto": "por los medios más expeditos posibles y sin dilaciones indebidas",
+   "resumen": "Las vulneraciones con riesgo para los titulares se reportan a la Agencia; si afectan datos sensibles, de menores de 14 años o financieros, también se avisa a los titulares.",
+   "temas": [
+    "seguridad",
+    "empresas",
+    "filtracion"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A16",
+   "norma": "L19628-2027",
+   "articulo": "art. 16",
+   "titulo": "Datos sensibles: consentimiento expreso",
+   "extracto": "sólo puede realizarse cuando el titular a quien conciernen estos datos manifiesta su consentimiento en forma expresa",
+   "resumen": "Los datos sensibles requieren consentimiento expreso, salvo excepciones como datos hechos manifiestamente públicos, salud del titular, defensa judicial o autorización legal.",
+   "temas": [
+    "datos_sensibles",
+    "salud",
+    "licitud",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A16BIS",
+   "norma": "L19628-2027",
+   "articulo": "art. 16 bis",
+   "titulo": "Datos de salud",
+   "extracto": "",
+   "resumen": "Los datos de salud solo se tratan para los fines de las leyes sanitarias; se prohíbe tratarlos o cederlos si se recolectaron en ámbitos laboral, educativo, de seguros u otros, salvo ley expresa.",
+   "temas": [
+    "salud",
+    "datos_sensibles",
+    "ficha_clinica",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A34BIS",
+   "norma": "L19628-2027",
+   "articulo": "art. 34 bis",
+   "titulo": "Infracciones leves",
+   "extracto": "",
+   "resumen": "Es infracción leve, entre otras, no responder, responder incompleto o fuera de plazo las solicitudes del titular.",
+   "temas": [
+    "sanciones",
+    "plazos",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  },
+  {
+   "id": "L19628-2027-A34TER",
+   "norma": "L19628-2027",
+   "articulo": "art. 34 ter",
+   "titulo": "Infracciones graves",
+   "extracto": "",
+   "resumen": "Son graves, entre otras, tratar datos sin base legal, tratar datos innecesarios, obstaculizar los derechos del titular y vulnerar las obligaciones de seguridad o no reportar una vulneración.",
+   "temas": [
+    "sanciones",
+    "seguridad",
+    "empresas"
+   ],
+   "fuente": "https://www.diariooficial.interior.gob.cl/publicaciones/2024/12/13/44023/01/2583630.pdf"
+  }
+ ],
+ "version": "2026-12-12",
+ "nota": "Extractos literales cortos de la fuente de cada artículo (Diario Oficial para la Ley 21.719; Justia e iura.cl, que reproducen el texto, para las leyes 19.628 y 20.584; BCN no respondió desde la nube). El resumen es de Argus y no es texto legal. Revisar contra BCN LeyChile antes de producción."
+}
