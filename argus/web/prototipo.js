@@ -541,7 +541,7 @@
       const [nivel, mensaje] = level(k);
       const advertencias = [];
       const sens = attrs.filter(a => a.sensible);
-      if (sens.length && k < 50) advertencias.push("El dato sensible queda unido a un grupo chico: quien te identifique también sabrá eso.");
+      if (sens.length && k < 50) advertencias.push("Lo sensible queda atado a un grupo muy chico.");
       const res = { atributos: attrs.map(a => ({ tipo: a.tipo, valor: a.valor, evidencia: a.evidencia, sensible: a.sensible, p: a.ladder[0].p, nota: a.nota, generalizacion: null })),
         k: Math.round(k * 1000) / 1000, nivel, mensaje, advertencias, k_objetivo: target, modo: "reglas en el navegador (demo)",
         supuestos: "k = población × producto de las fracciones que comparten cada atributo, suponiendo independencia. Población: Censo 2017; fracciones aproximadas.", reescritura: null };
@@ -848,7 +848,7 @@
     const orden = ["salud", "sindicato", "rut", "nombre", "tarjeta", "cuenta", "correo", "telefono", "direccion", "nacimiento", "prevision", "terceros"];
     const cats = orden.filter(c => por[c]);
     if (!tabla.length) {
-      el.innerHTML = `<div class="ok-card card"><h3>No encontramos datos personales</h3><p>Igual revisa nombres propios o detalles que te identifiquen por contexto: pégalos arriba, en «Revisa un mensaje».</p></div>`;
+      el.innerHTML = `<div class="ok-card card"><h3>Sin datos personales</h3></div>`;
       return;
     }
     const fArch = blobFile(nombre, salida, meta.tipo === "tabla" ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8");
@@ -856,17 +856,17 @@
     const total = tabla.reduce((a, e) => a + e.veces, 0);
     const resaltar = t => esc(t).replace(/\[([A-Z_]+)_(\d+)\]/g, (m, p) => `<mark class="${p === "SALUD" || p === "SINDICATO" ? "s" : ""}">${m}</mark>`);
     el.innerHTML = `
-      <div class="tok-sum"><b>${total} ${total === 1 ? "dato reemplazado" : "datos reemplazados"}</b><span class="mut">${tabla.length} ${tabla.length === 1 ? "valor distinto" : "valores distintos"} en «${esc(file.name)}»</span></div>
+      <div class="tok-sum"><b>${total} ${total === 1 ? "dato reemplazado" : "datos reemplazados"}</b><span class="mut mono">${esc(file.name)}</span></div>
       <ul class="tok-cats">${cats.map(c => `<li><span>${esc(TOK_ETQ[c])}${SENS_TOK.has(c) ? ' <span class="chip sens">Sensible</span>' : ""}</span><span class="mono mut">${por[c].length === 1 ? por[c][0].token : `${por[c][0].token} … ${por[c][por[c].length - 1].token}`}</span></li>`).join("")}</ul>
       <div class="tok-grid">
-        <div class="stack" style="gap:var(--sp2)"><h3>Así lo verá la IA</h3><pre class="doc tok-vista">${resaltar(vista)}</pre>
+        <div class="stack" style="gap:var(--sp2)"><h3>Lo que ve la IA</h3><pre class="doc tok-vista">${resaltar(vista)}</pre>
           <div class="row"><a class="btn pri" href="${fArch.url}" download="${esc(fArch.nombre)}">Descargar archivo tokenizado</a><button class="btn" id="tok-copiar">Copiar texto</button></div></div>
         <div class="stack" style="gap:var(--sp2)"><h3>Tabla de tokens</h3>
           <div class="tok-tabla"><table><thead><tr><th>Token</th><th>Tipo</th><th>Valor original</th></tr></thead><tbody>${tabla.map(e => `<tr><td class="mono">${e.token}</td><td>${esc(TOK_ETQ[e.cat])}</td><td>${esc(e.valor)}</td></tr>`).join("")}</tbody></table></div>
-          <p class="mut">Guárdala y no la envíes: es lo único que une los tokens con las personas. Queda en este navegador hasta que cierres la pestaña.</p>
+          <p class="mut">No la envíes. Se borra al cerrar la pestaña.</p>
           <div class="row"><a class="btn" href="${fTabla.url}" download="${esc(fTabla.nombre)}">Descargar tabla de tokens</a></div></div>
       </div>
-      <details class="card plain"><summary>Recuperar los datos en la respuesta de la IA</summary>
+      <details class="card plain"><summary>Recuperar los datos en la respuesta</summary>
         <div class="stack" style="margin-top:var(--sp3)"><label class="lbl" for="tok-resp">Pega la respuesta</label><textarea id="tok-resp" placeholder="Por ejemplo: Escríbele a [CORREO_1] para confirmar la hora de [NOMBRE_1]."></textarea>
         <div class="row"><button class="btn pri" id="tok-rest">Restaurar datos</button></div><pre class="doc hide" id="tok-out"></pre></div></details>`;
     $("#tok-copiar").onclick = async () => { try { await navigator.clipboard.writeText(salida); $("#tok-copiar").textContent = "Copiado"; } catch { $("#tok-copiar").textContent = "No se pudo copiar"; } };
@@ -882,7 +882,7 @@
   }
   const TIPO = { ocupacion: "Ocupación", lugar_trabajo: "Lugar de trabajo", comuna: "Comuna", edad: "Edad", salud: "Salud", origen: "Origen", familia: "Familia", rutina: "Rutina", otro: "Otro", implicito: "Deducido" };
   const kTxt = k => k < 1.5 ? "Solo tú" : k < 10 ? `${Math.round(k)} personas` : `${fmt(Math.round(k))} personas`;
-  const kFrase = k => k < 1.5 ? "calzas con todo lo que escribiste, y casi nadie más en Chile." : "en Chile calzan con todo lo que escribiste.";
+  const kFrase = k => k < 1.5 ? "calzas con lo que escribiste." : "calzan con lo que escribiste.";
 
   async function preRevisar() {
     const texto = $("#pre-texto").value.trim();
@@ -903,8 +903,8 @@
       <p class="frase">${esc(kFrase(r.k))}</p>
       <div class="doc prosa">${marcarPre(texto, r.atributos)}</div>
       ${(r.advertencias || []).map(a => `<p class="aviso">${esc(a)}</p>`).join("")}
-      ${rw ? `<div class="reesc"><h3>Envíalo así</h3><p>${esc(rw.texto)}</p><p class="mut">Con esta versión calzan ${esc(kTxt(rw.k).toLowerCase())}. Tu pregunta sigue igual.</p>
-        <div class="row"><button class="btn pri" id="pre-copiar">Copiar esta versión</button><button class="btn" id="pre-usar">Revisarla de nuevo</button></div></div>` : `<div class="card ok-card"><h3>Puedes enviarlo</h3><p>No hace falta cambiar nada.</p></div>`}
+      ${rw ? `<div class="reesc"><h3>Envíalo así</h3><p>${esc(rw.texto)}</p><p class="mut">Con esta versión: ${esc(kTxt(rw.k).toLowerCase())}.</p>
+        <div class="row"><button class="btn pri" id="pre-copiar">Copiar esta versión</button><button class="btn" id="pre-usar">Revisarla</button></div></div>` : `<div class="card ok-card"><h3>Puedes enviarlo</h3><p>No hace falta cambiar nada.</p></div>`}
       <details class="plain"><summary>Qué te delata <span class="cuenta">${r.atributos.length}</span></summary><ul class="atrs">${atrs}</ul></details>
       <details class="plain"><summary>Cómo lo calculamos</summary><p class="mut" style="margin-top:var(--sp2)">${esc(r.supuestos || "")} ${r.origen === "local" ? "Revisado en este equipo: el mensaje no salió del navegador." : "Revisado por Argus; el texto no se guarda."}</p></details>`;
     if (rw) {
@@ -966,48 +966,46 @@
     // Motor local con el mismo contrato que POST /chat.
     async local(body, archivo) {
       const MENU = [{ id: "revisar_archivo", texto: "Revisar una planilla o documento" }, { id: "revisar_mensaje", texto: "Revisar un mensaje antes de enviarlo" }, { id: "plan", texto: "Planes y precio" }];
-      const saludo = [{ texto: "Hola, soy Argus. Reviso los datos personales de tu negocio y te devuelvo todo corregido y documentado.\n¿Qué quieres hacer?", botones: MENU }];
+      const saludo = [{ texto: "Hola, soy Argus. ¿Qué revisamos?", botones: MENU }];
       if (archivo) {
         const r = await Servicio.analizar(archivo);
         this.ultimo = r; this.modo = null;
         const top = r.hallazgos.filter(h => h.riesgo !== "bajo").slice(0, 4).map(h => `• ${h.etiqueta}${h.columna ? ` en «${h.columna}»` : ""}: ${h.total ? `${h.cantidad} de ${h.total}` : h.cantidad}`).join("\n");
         return [
-          { texto: `Revisé «${archivo.name}». Riesgo ${{ critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" }[r.nivel]}: tu puntaje de protección es ${r.puntaje} de 100.` },
-          { texto: r.resumen },
-          { texto: `Lo más importante:\n${top || "• Nada sensible."}` },
-          { texto: "¿Cómo quieres que lo solucione?", botones: [{ id: "corregido", texto: "Mándame el archivo corregido" }, { id: "correcciones", texto: "Dime qué cambiar y lo hago yo" }, { id: "explicar", texto: "¿Por qué es un riesgo?" }] },
+          { texto: `${r.puntaje}/100 · riesgo ${{ critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" }[r.nivel]}\n\n${top || "• Nada sensible."}` },
+          { texto: "¿Cómo lo solucionamos?", botones: [{ id: "corregido", texto: "Corrígelo tú" }, { id: "correcciones", texto: "Lo corrijo yo" }, { id: "explicar", texto: "¿Por qué importa?" }] },
         ];
       }
       const b = body.boton, t = (body.texto || "").trim();
       if (!b && !t) return saludo;
-      if (b === "revisar_archivo") return [{ texto: "Mándame el archivo aquí mismo con el clip: Excel, CSV o un documento de texto. Te explico qué encontré y te lo devuelvo corregido." }];
-      if (b === "revisar_mensaje") { this.modo = "mensaje"; return [{ texto: "Escríbeme el mensaje tal como lo enviarías a un chatbot o a un proveedor. Te digo qué se deduce de ti antes de que lo mandes. No lo guardo." }]; }
-      if (b === "plan") return [{ texto: "Plan PYME: $9.990 mensuales.\n• Revisión de tus planillas y documentos desde este chat\n• Archivo corregido o instrucciones, tú eliges\n• Documentación lista para la Ley 21.719\n• Aviso antes de enviar datos a terceros\n\nProtege los datos de tu negocio desde WhatsApp por $9.990 mensuales. Nosotros nos encargamos de la documentación.", botones: [{ id: "revisar_archivo", texto: "Probar con un archivo" }] }];
-      if (b === "explicar") return [{ texto: "Los datos de salud, como diagnósticos o embarazos, son datos sensibles. Si se filtran pueden discriminar a tus pacientes en el trabajo o con su seguro.\n\nDesde el 15 de octubre de 2027 la Ley 21.719 exige saber qué datos guardas, por qué, y protegerlos. Las infracciones gravísimas pueden llegar a 20.000 UTM.\n\nLa buena noticia: se arregla en minutos.", botones: [{ id: "corregido", texto: "Mándame el archivo corregido" }, { id: "correcciones", texto: "Dime qué cambiar y lo hago yo" }] }];
+      if (b === "revisar_archivo") return [{ texto: "Mándamelo con el clip: Excel, CSV o texto." }];
+      if (b === "revisar_mensaje") { this.modo = "mensaje"; return [{ texto: "Pégame el mensaje. Te digo qué se deduce de ti. No lo guardo." }]; }
+      if (b === "plan") return [{ texto: "$9.990 al mes.\n• Revisiones por chat\n• Archivo corregido o pasos\n• Documentación Ley 21.719", botones: [{ id: "revisar_archivo", texto: "Probar con un archivo" }] }];
+      if (b === "explicar") return [{ texto: "Los datos de salud son sensibles: si se filtran, discriminan.\n\nDesde octubre de 2027 la Ley 21.719 multa hasta 20.000 UTM.", botones: [{ id: "corregido", texto: "Corrígelo tú" }, { id: "correcciones", texto: "Lo corrijo yo" }] }];
       if ((b === "corregido" || b === "correcciones") && this.ultimo) {
         const out = await Servicio.entregar(this.ultimo, b === "corregido" ? "archivo" : "correcciones");
         const msgs = [];
         if (b === "corregido") {
-          msgs.push({ texto: `Listo. ${out.resumen || ""} Aquí va tu archivo corregido:`, archivo: out.archivos[0] });
+          msgs.push({ texto: `Listo. ${out.resumen || ""}`, archivo: out.archivos[0] });
           for (const a of out.archivos.slice(1, -1)) msgs.push({ texto: a.desc || "", archivo: a });
         } else {
           msgs.push({ texto: "Estos son los pasos:\n\n" + out.pasos.map((p, i) => `${i + 1}. ${p.titulo}\n${p.detalle}`).join("\n\n") });
         }
         const doc = out.archivos[out.archivos.length - 1];
-        msgs.push({ texto: "Y tu documentación, con la huella SHA-256 de cada archivo para probar qué se entregó. Guárdala junto a la planilla:", archivo: doc, botones: [{ id: "revisar_archivo", texto: "Revisar otro archivo" }, { id: "menu", texto: "Volver al menú" }] });
+        msgs.push({ texto: "Tu documentación:", archivo: doc, botones: [{ id: "revisar_archivo", texto: "Revisar otro archivo" }, { id: "menu", texto: "Volver al menú" }] });
         return msgs;
       }
       if (b === "corregido" || b === "correcciones") return [{ texto: "Primero mándame un archivo con el clip." }];
-      if (b === "usar") return [{ texto: "Perfecto. Copia esa versión y envíala tranquilo.", botones: [{ id: "revisar_mensaje", texto: "Revisar otro mensaje" }, { id: "menu", texto: "Volver al menú" }] }];
+      if (b === "usar") return [{ texto: "Listo, envíala así.", botones: [{ id: "revisar_mensaje", texto: "Revisar otro mensaje" }, { id: "menu", texto: "Volver al menú" }] }];
       if (b === "menu" || /^(hola|menu|menú|inicio|buenas)/i.test(t)) { this.modo = null; return saludo; }
       if (t && (this.modo === "mensaje" || t.length > 50)) {
         const r = await Servicio.preenvio(t);
         const lista = r.atributos.map(a => `• ${TIPO[a.tipo] || a.tipo}: ${a.evidencia}${a.sensible ? " (sensible)" : ""}`).join("\n");
-        const msgs = [{ texto: `${r.k < 1.5 ? "Con ese mensaje te pueden identificar: calzas solo tú en Chile" : `Con ese mensaje te pueden acotar a ${kTxt(r.k)} en Chile`}. Riesgo ${{ critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" }[r.nivel]}.\n\nLo que te delata:\n${lista || "• Nada en particular."}` }];
-        if (r.reescritura) msgs.push({ texto: `Te propongo enviarlo así (calzan ${kTxt(r.reescritura.k).toLowerCase()}):\n\n${r.reescritura.texto}`, botones: [{ id: "usar", texto: "Usar esta versión" }, { id: "revisar_mensaje", texto: "Revisar otro mensaje" }] });
+        const msgs = [{ texto: `${r.k < 1.5 ? "Solo tú calzas" : `Calzan ${kTxt(r.k)}`} · riesgo ${{ critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" }[r.nivel]}\n\n${lista || "• Nada en particular."}` }];
+        if (r.reescritura) msgs.push({ texto: `Envíalo así (${kTxt(r.reescritura.k).toLowerCase()}):\n\n${r.reescritura.texto}`, botones: [{ id: "usar", texto: "Usar esta versión" }, { id: "revisar_mensaje", texto: "Revisar otro mensaje" }] });
         return msgs;
       }
-      return [{ texto: "No te entendí. ¿Qué quieres hacer?", botones: MENU }];
+      return [{ texto: "No te entendí.", botones: MENU }];
     },
     async reset() { this.sesion = null; this.modo = null; this.ultimo = null; this.usarApi = true; $("#msgs").innerHTML = ""; await this.recibir(await this.enviar({})); },
   };

@@ -200,30 +200,30 @@
     <div class="pre-grid">
       <div class="card stack">
         <h2>Revisa un mensaje antes de enviarlo</h2>
-        <p>Aunque no pongas tu nombre ni tu RUT, lo que cuentas puede delatarte. Pega el mensaje y te decimos cuánto.</p>
-        <label class="lbl" for="pre-texto">Tu mensaje</label>
+        <p>Aunque no pongas tu nombre, el contexto te delata.</p>
+        <label class="sr" for="pre-texto">Tu mensaje</label>
         <textarea id="pre-texto" placeholder="Por ejemplo: Soy enfermera en…"></textarea>
         <div class="row" style="justify-content:space-between"><button class="btn pri lg" id="pre-btn">Revisar mensaje</button><span class="mut kbd">o Ctrl + Enter</span></div>
-        <div class="stack" style="gap:var(--sp2)"><span class="lbl">Prueba con un ejemplo</span><div class="row" id="pre-ejemplos"></div></div>
+        <div class="stack" style="gap:var(--sp2)"><span class="lbl">Ejemplos</span><div class="row" id="pre-ejemplos"></div></div>
       </div>
       <div class="card stack vacio" id="pre-res" aria-live="polite">
         <svg class="ojo-vivo vacio-ico" viewBox="10 2 116 146" aria-hidden="true"><path d="M18 142 C34 104 54 56 70 22 C76 8 84 8 88 22 C98 58 108 104 118 142 C112 116 106 104 100 98 C88 84 58 84 44 100 C58 114 90 114 100 98" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g class="pupila"><circle class="iris" cx="72" cy="99" r="7"/></g></svg>
         <h2>El resultado aparece aquí</h2>
-        <p class="mut">Te mostramos qué partes del mensaje te identifican, a cuántas personas en Chile te reducen y una versión más segura con la misma pregunta.</p>
+        <p class="mut">A cuántas personas te reduce, y una versión más segura.</p>
       </div>
     </div>
 
     <div class="card stack tok" id="tok">
       <div class="tok-cab">
         <div class="stack" style="gap:var(--sp2)">
-          <h2>Tokeniza un archivo antes de mandarlo a una IA</h2>
-          <p>Cambiamos cada dato personal por una etiqueta como [RUT_1]. La IA trabaja con el archivo sin ver a nadie, y con la tabla de tokens recuperas los datos en su respuesta.</p>
+          <h2>Tokeniza un archivo antes de usar una IA</h2>
+          <p>Cada dato personal pasa a ser una etiqueta como [RUT_1]. La IA no ve a nadie.</p>
         </div>
         <label class="btn pri">Elegir archivo<input type="file" id="tok-file" accept=".csv,.xlsx,.txt,.md" hidden></label>
       </div>
-      <div class="row"><span class="lbl">Prueba con un ejemplo ficticio</span><span id="tok-ejemplos" class="row"></span><button class="btn sm" id="tok-msg">Usar el mensaje de arriba</button></div>
+      <div class="row"><span class="lbl">Ejemplos</span><span id="tok-ejemplos" class="row"></span><button class="btn sm" id="tok-msg">El mensaje de arriba</button></div>
       <div id="tok-res" aria-live="polite"></div>
-      <p class="nota">Se hace en este navegador: el archivo y la tabla de tokens no salen de tu equipo.</p>
+      <p class="nota">Todo ocurre en este navegador.</p>
     </div>
   </section>
 
@@ -244,12 +244,12 @@
       </div>
       <div class="stack" style="gap:var(--sp5)">
         <div class="card stack">
-          <h2>El mismo Argus, desde el chat</h2>
-          <p>Para el dueño de la PYME que no abre paneles: manda su planilla por chat y recibe el archivo corregido y la documentación. Este simulador habla con la misma API que atiende el número de mensajería del servicio.</p>
+          <h2>Argus por chat</h2>
+          <p>Mandas la planilla, recibes el archivo corregido y la documentación.</p>
           <div class="row">
             <button class="btn sm" data-chat="hola">Saludar</button>
-            <button class="btn sm" data-chat-ej="clinica_csv">Mandar la planilla de ejemplo</button>
-            <button class="btn sm" data-chat-ej="ficha">Mandar la ficha de ejemplo</button>
+            <button class="btn sm" data-chat-ej="clinica_csv">Planilla de ejemplo</button>
+            <button class="btn sm" data-chat-ej="ficha">Ficha de ejemplo</button>
             <button class="btn sm" id="chat-reset">Reiniciar</button>
           </div>
         </div>
