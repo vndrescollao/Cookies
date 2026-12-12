@@ -149,6 +149,9 @@ class FileConnector(Connector):
         return [r for r in self._data.get(table, []) if str(r.get(column, "")).lower() == v][:limit]
 
 
+DOCUMENT_TYPES = {"pdf", "docx", "txt"}
+
+
 class DocumentConnector(Connector):
     """PDF o Word como una tabla «documento» con un párrafo por fila (columna «texto»)."""
 
@@ -158,7 +161,7 @@ class DocumentConnector(Connector):
             raise ConnectorError(f"No existe el archivo {path}")
         self.path = p
         self.paragraphs = read_paragraphs(p)
-        self.type = "pdf" if p.suffix.lower() == ".pdf" else "docx"
+        self.type = {".pdf": "pdf", ".txt": "txt"}.get(p.suffix.lower(), "docx")
 
     def tables(self):
         return [Table("documento", ["texto"], len(self.paragraphs))]
@@ -190,7 +193,14 @@ def read_paragraphs(p: Path) -> list[str]:
                 if line.strip():
                     out.append(" ".join(line.split()))
         return out
-    raise ConnectorError("Documento no soportado (usa .pdf o .docx)")
+    if suffix == ".txt":
+        raw = p.read_bytes()
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("latin-1")
+        return [" ".join(t.split()) for t in text.splitlines() if t.strip()]
+    raise ConnectorError("Documento no soportado (usa .pdf, .docx o .txt)")
 
 
 def _table_name(s: str) -> str:
@@ -204,6 +214,6 @@ def open_connector(type_: str, target: str) -> Connector:
         return SQLConnector(target)
     if type_ in {"csv", "excel"}:
         return FileConnector(target)
-    if type_ in {"pdf", "docx"}:
+    if type_ in DOCUMENT_TYPES:
         return DocumentConnector(target)
     raise ConnectorError(f"Tipo de conexión desconocido: {type_}")

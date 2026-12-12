@@ -34,10 +34,10 @@ from argus.core import audit, config
 from argus.core.chile import RUT_RE, luhn_ok, valid_rut
 
 from . import detectors, remediation, service
-from .connectors import ConnectorError, open_connector, read_paragraphs
+from .connectors import DOCUMENT_TYPES, ConnectorError, open_connector, read_paragraphs
 
 FORMATS = {".csv": "csv", ".xlsx": "excel", ".xlsm": "excel", ".db": "sqlite", ".sqlite": "sqlite",
-           ".sqlite3": "sqlite", ".pdf": "pdf", ".docx": "docx"}
+           ".sqlite3": "sqlite", ".pdf": "pdf", ".docx": "docx", ".txt": "txt"}
 MAX_BYTES = 15 * 1024 * 1024
 HEALTH_TAG = "[dato de salud]"
 CONTACT = {"rut", "tarjeta", "email", "telefono", "direccion", "financiero"}
@@ -122,7 +122,7 @@ def store_upload(filename: str, content: bytes) -> dict:
     name = Path(filename or "archivo").name
     suffix = Path(name).suffix.lower()
     if suffix not in FORMATS:
-        raise ConnectorError("Formato no soportado: sube .csv, .xlsx, .db/.sqlite, .pdf o .docx")
+        raise ConnectorError("Formato no soportado: sube .csv, .xlsx, .db/.sqlite, .pdf, .docx o .txt")
     if len(content) > MAX_BYTES:
         raise ConnectorError("El archivo supera 15 MB")
     folder = _root("subidas") / secrets.token_hex(8)
@@ -149,7 +149,7 @@ def _nivel(puntaje: int) -> str:
 
 
 def _where(c: dict, table: str) -> str:
-    return "documento" if c["type"] in {"pdf", "docx"} else table
+    return "documento" if c["type"] in DOCUMENT_TYPES else table
 
 
 def summary(cid: str) -> dict:
@@ -162,10 +162,10 @@ def summary(cid: str) -> dict:
     dm, ev = c["datamap"], evaluate(c["datamap"])
     conn = open_connector(c["type"], c["target"])
     hallazgos = []
-    if c["type"] in {"pdf", "docx"}:
+    if c["type"] in DOCUMENT_TYPES:
         hallazgos, puntaje = _document_findings(conn.paragraphs)
         ev = {**ev, "puntaje": puntaje}
-    for t in ([] if c["type"] in {"pdf", "docx"} else dm["tablas"]):
+    for t in ([] if c["type"] in DOCUMENT_TYPES else dm["tablas"]):
         for col in t["columnas"]:
             if not col["categorias"]:
                 continue
@@ -261,7 +261,7 @@ def steps(cid: str) -> dict:
             pasos.append({"titulo": a["descripcion"], "detalle": a["texto"], "sql": sql})
         return {"pasos": pasos}
     for (table, col), how in _file_plan(c["datamap"]).items():
-        where = "el documento" if c["type"] in {"pdf", "docx"} else f"la hoja «{table}», columna «{col}»"
+        where = "el documento" if c["type"] in DOCUMENT_TYPES else f"la hoja «{table}», columna «{col}»"
         if how == "tarjeta":
             pasos.append({"titulo": f"Enmascarar tarjetas en {where}",
                           "detalle": "Deja solo los últimos 4 dígitos. Si cobras con un procesador de pago, guarda su "
@@ -307,7 +307,7 @@ def correct(cid: str, acciones: list[str] | None = None) -> dict:
         name, cambios = _correct_csv(c, src, out / f"{stem}.csv")
     elif c["type"] == "excel":
         name, cambios = _correct_xlsx(c, src, out / f"{stem}.xlsx")
-    elif c["type"] in {"pdf", "docx"}:
+    elif c["type"] in DOCUMENT_TYPES:
         name, cambios = _correct_document(c, src, out / f"{stem}.{c['type']}")
     else:
         raise ConnectorError("Para bases en servidor (Postgres o MySQL) usa ensayar y aplicar, con su credencial "
@@ -421,6 +421,9 @@ def _correct_document(c: dict, src: Path, dst: Path) -> tuple[str, list[dict]]:
         d.save(str(dst))
         return dst.name, cambios
     lines = [fix(t, f"línea {i}") for i, t in enumerate(read_paragraphs(src), start=1)]
+    if c["type"] == "txt":
+        dst.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return dst.name, cambios
     write_pdf(dst, f"{src.stem} (versión corregida por Argus)", lines)
     return dst.name, cambios
 

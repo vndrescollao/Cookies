@@ -22,9 +22,9 @@ ASK = ("Responde solo con el JSON pedido.",
        "Devuelve ok=true y un saludo de una línea para un equipo en una hackatón en Concepción.")
 
 
-def _try(provider: str) -> bool:
+def _try(provider: str, role: str | None = None) -> bool:
     try:
-        out = llm._ADAPTERS[provider](*ASK, SCHEMA, 2000)
+        out = llm._ADAPTERS[provider](*ASK, SCHEMA, 2000, role=role)
     except llm.LLMError as exc:
         print(f"  ✘ {exc}")
         return False
@@ -46,6 +46,11 @@ def main() -> int:
         var = "OPENAI_API_KEY y OPENAI_MODEL" if cloud == "openai" else "ANTHROPIC_API_KEY"
         print(f"  ✘ Falta {var} en .env (cp .env.example .env y pega tu clave).")
         ok = False
+    elif cloud == "anthropic":
+        # un rol por nivel: así se prueban los dos modelos (fuerte y rápido)
+        for role in ("resolucion", "eliminacion"):
+            print(f"  {role}: {llm.anthropic_model(role)} · esfuerzo {llm.effort(role)}")
+            ok = _try(cloud, role) and ok
     else:
         ok = _try(cloud) and ok
 
@@ -57,9 +62,11 @@ def main() -> int:
         print(f"  {'✔' if up else '✘'} {why}")
         ok = (_try("local") if up else False) and ok
 
-    print("\nRol             sensible  proveedor")
+    print("\nRol             sensible  proveedor   modelo")
     for r in llm.policy():
-        print(f"  {r['rol']:<14} {'sí' if r['sensible'] else 'no':<9} {r['proveedor'] or 'reglas (sin modelo)'}")
+        prov = r["proveedor"] or "reglas (sin modelo)"
+        model = f"{r['modelo']} ({r['esfuerzo']})" if r.get("esfuerzo") else (r.get("modelo") or "")
+        print(f"  {r['rol']:<14} {'sí' if r['sensible'] else 'no':<9} {prov:<11} {model}")
     return 0 if ok else 1
 
 

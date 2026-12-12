@@ -2,10 +2,22 @@
 from __future__ import annotations
 
 
+IDENTIFIERS = {"rut", "email", "telefono", "nombre", "direccion"}
+CAP_IDENTIFIED_SENSITIVE = 40           # «alto» en la escala del resumen (20 a 44)
+CAP_IDENTIFIED_SENSITIVE_AND_CARDS = 19  # «crítico»: además hay tarjetas completas
+
+
 def evaluate(datamap: dict) -> dict:
     findings, recs = [], []
     sens_cols, pii_cols, free_sens = [], [], []
+    identified_sensitive = []  # tablas donde el dato sensible va junto a quién es
     for t in datamap["tablas"]:
+        cats_in_table = {k: i for c in t["columnas"] for k, i in (c["categorias"] or {}).items()}
+        if any(i["sensible"] for i in cats_in_table.values()) and IDENTIFIERS & set(cats_in_table):
+            identified_sensitive.append(t["tabla"])
+            findings.append({"gravedad": "alta", "columna": f"{t['tabla']}.*",
+                             "texto": "Datos sensibles en la misma tabla que el RUT o el contacto: quien la vea "
+                                      "sabe de quién es cada dato."})
         for c in t["columnas"]:
             ref = f"{t['tabla']}.{c['columna']}"
             cats = c["categorias"]
@@ -45,6 +57,11 @@ def evaluate(datamap: dict) -> dict:
     score -= 15 * min(3, len(free_sens))
     score -= 3 * min(10, len(sens_cols))
     score -= 1 * min(15, len(pii_cols))
+    # Un dato sensible identificable no puede quedar en «medio», aunque el resto esté bien.
+    if identified_sensitive:
+        score = min(score, CAP_IDENTIFIED_SENSITIVE)
+        if any("tarjeta" in f["texto"].lower() for f in findings):
+            score = min(score, CAP_IDENTIFIED_SENSITIVE_AND_CARDS)
     score = max(0, score)
     level = "bueno" if score >= 75 else "mejorable" if score >= 45 else "crítico"
     return {"puntaje": score, "nivel": level, "hallazgos": findings, "recomendaciones": recs,

@@ -96,7 +96,13 @@ Para qué se usa un modelo de lenguaje (resolución, analista, eliminación, inf
 descubrimiento, derechos). Cada rol es **sensible** o no.
 
 **Modelo local**
-Un modelo que corre en el equipo (LM Studio, Ollama). Es el único que atiende roles sensibles.
+Un modelo que corre en el equipo (LM Studio, Ollama). Es el primero que atiende roles sensibles.
+
+**Modelo ZDR**
+Un modelo en la nube con retención cero (Zero Data Retention) **declarada** por la organización en
+su acuerdo con el proveedor. Hoy solo Anthropic. Atiende roles sensibles cuando no hay Modelo local
+(ADR 0014).
+_Evitar:_ llamar «local» a un Modelo ZDR: los datos sí salen del equipo, aunque no se retengan.
 
 ## Argus Empresas
 
@@ -147,6 +153,28 @@ Volver cada fila tocada a su Imagen previa, **solo si sigue igual a su Imagen po
 
 **Conflicto**
 Una fila que alguien cambió después de la Aplicación. La Reversión no la pisa: la informa.
+
+**Archivo corregido**
+Una copia del archivo subido (planilla, base SQLite o documento) con los datos sensibles
+enmascarados, entregada junto al **Detalle de cambios**. El original nunca cambia (ADR 0016).
+
+**Detalle de cambios**
+La lista de cada cambio hecho en un Archivo corregido: dónde, columna, antes, después y motivo.
+El «antes» nunca muestra el dato completo.
+
+## Canales
+
+**Bot**
+El asistente por mensajes de Argus Empresas. Recorre un flujo fijo con botones; no conversa con un
+modelo de lenguaje (ADR 0015).
+
+**Canal**
+Por dónde llega la persona al Bot: el panel web (`/chat`) o WhatsApp (`/whatsapp/webhook`). Todos
+usan el mismo motor.
+
+**Sesión**
+Una conversación con el Bot. Guarda la Conexión analizada, el modo y la hora; nunca el texto que la
+persona escribe. En WhatsApp se identifica con un HMAC del número, no con el número.
 
 ## Ejecución de agentes
 
