@@ -212,6 +212,19 @@
         <p class="mut">Te mostramos qué partes del mensaje te identifican, a cuántas personas en Chile te reducen y una versión más segura con la misma pregunta.</p>
       </div>
     </div>
+
+    <div class="card stack tok" id="tok">
+      <div class="tok-cab">
+        <div class="stack" style="gap:var(--sp2)">
+          <h2>Tokeniza un archivo antes de mandarlo a una IA</h2>
+          <p>Cambiamos cada dato personal por una etiqueta como [RUT_1]. La IA trabaja con el archivo sin ver a nadie, y con la tabla de tokens recuperas los datos en su respuesta.</p>
+        </div>
+        <label class="btn pri">Elegir archivo<input type="file" id="tok-file" accept=".csv,.xlsx,.txt,.md" hidden></label>
+      </div>
+      <div class="row"><span class="lbl">Prueba con un ejemplo ficticio</span><span id="tok-ejemplos" class="row"></span><button class="btn sm" id="tok-msg">Usar el mensaje de arriba</button></div>
+      <div id="tok-res" aria-live="polite"></div>
+      <p class="nota">Se hace en este navegador: el archivo y la tabla de tokens no salen de tu equipo.</p>
+    </div>
   </section>
 
   <!-- ============ ASISTENTE ============ -->
