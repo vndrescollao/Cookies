@@ -262,7 +262,7 @@ def sitio():
 # funcionen igual con servidor y abriendo el archivo con doble clic.
 # La demo se actualiza seguido: el navegador revalida en cada carga (ETag) en vez de usar una copia vieja.
 SIN_CACHE = {"Cache-Control": "no-cache"}
-SITIO_RECURSOS = {"prototipo.css", "landing.css", "prototipo.js", "prototipo-zip.js", "prototipo-datos.js"}
+SITIO_RECURSOS = {"prototipo.css", "landing.css", "prototipo.js", "prototipo-zip.js", "prototipo-datos.js", "vigia.js"}
 
 
 @app.get("/{nombre}.{ext}")
