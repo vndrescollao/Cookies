@@ -1,8 +1,16 @@
 # Cookies
 
-Un agente que encuentra lo que internet sabe de ti y pide que lo borren.
-**Solo busca lo que pruebas que es tuyo**: cada dato de partida (correo, teléfono,
-usuario, RUT, nombre) se verifica antes de usarse, y todo queda en una bitácora firmada.
+Privacidad de datos personales para Chile, en dos módulos que se hablan entre sí:
+
+- **Cookies Personas:** un agente que encuentra lo que internet sabe de ti y pide que lo borren.
+  **Solo busca lo que pruebas que es tuyo**: cada dato de partida (correo, teléfono, usuario,
+  RUT, nombre) se verifica antes de usarse, y todo queda en una bitácora firmada.
+- **Cookies Empresas:** se conecta en solo lectura a la base de una PYME, descubre qué datos
+  personales guarda y cuáles son sensibles (Ley 21.719), le da un puntaje, prepara la corrección
+  y atiende las solicitudes de derechos. **Una solicitud enviada desde Personas llega firmada a la
+  PYME y su agente la resuelve.**
+
+La arquitectura oficial, con diagramas, está en [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Hackaconce 2026 · Track 01 · Privacidad y datos personales.
 
@@ -57,7 +65,7 @@ Debe decir `✔ La clave funciona`. Si dice `inválida o revocada`, revisa que l
 uvicorn cookies.api.main:app --reload
 ```
 
-Abre **http://localhost:8000**. (Atajo para los pasos 2 a 5: `./scripts/run.sh`.)
+Abre **http://localhost:8000** (Personas) y **http://localhost:8000/empresas** (Empresas). (Atajo para los pasos 2 a 5: `./scripts/run.sh`.)
 La documentación interactiva de la API está en http://localhost:8000/docs.
 
 **6. La demo en el panel**
@@ -72,7 +80,20 @@ La documentación interactiva de la API está en http://localhost:8000/docs.
    redactada (Ley 19.628). Puedes enviarla (sin `RESEND_API_KEY` el envío se simula).
 5. **Bitácora:** *Ver y verificar bitácora* recorre la cadena de hashes y dice si alguien la alteró.
 
-**7. Pruebas**
+**7. La demo de Empresas** (http://localhost:8000/empresas)
+
+1. *Usar la clínica dental de demo* crea una base **sintética** (pacientes, atenciones, pagos)
+   y la conecta en solo lectura. Si antes verificaste tu correo en Personas, te agrega como paciente.
+2. *Descubrir datos* arma el mapa: RUT, correos y tarjetas por reglas exactas, y los datos de
+   salud escondidos en la columna `observaciones` (con la clave puesta, Claude los confirma).
+3. Revisa el puntaje y las acciones: *Probar en copia* corre el SQL en una copia y dice cuántas
+   filas cambiaría; *Ejecutar* pide quién aprueba, respalda la base y deja *Deshacer*.
+4. La conexión entre módulos: en Personas, en un hallazgo, *Pedir eliminación* → *Enviar a Cookies
+   Empresas*. En Empresas aparece la solicitud con la firma válida; *Que el agente la resuelva*
+   encuentra tus filas, prepara el SQL (anonimiza tu contacto porque la ficha clínica se debe
+   conservar) y redacta la respuesta.
+
+**8. Pruebas**
 
 ```bash
 pytest -q
@@ -101,6 +122,9 @@ o instala el programa; la tabla de herramientas del panel cambia a «lista».
 | Have I Been Pwned | [DEMO] | `HIBP_API_KEY` (de pago, ~4 USD/mes) |
 | Mercado Público | [DEMO] | `MERCADOPUBLICO_TICKET` (gratis) |
 | Poder Judicial, rutificadores | [DEMO] | Conector Playwright (fase siguiente) |
+| Empresas: SQLite, CSV, Excel | **Real** | — |
+| Empresas: Postgres / MySQL | Requiere driver | `pip install "psycopg[binary]"` / `pip install pymysql` |
+| Empresas: Presidio | Desactivado | `pip install presidio-analyzer` + modelo spaCy |
 
 Para la demo de hoy recomiendo: la clave de Anthropic, Brave o Tavily (gratis),
 `pip install holehe maigret` y tu propio correo y usuario de GitHub.
@@ -108,6 +132,8 @@ Para la demo de hoy recomiendo: la clave de Anthropic, Brave o Tavily (gratis),
 ---
 
 ## Cómo funciona
+
+Cookies Personas:
 
 ```
 Panel web ⇄ API FastAPI ⇄ Orquestador
@@ -119,6 +145,15 @@ Panel web ⇄ API FastAPI ⇄ Orquestador
                            ├─ Agente analista  → grafo NetworkX + puntaje + explicación
                            └─ Agente eliminación→ plantillas legales + correo + plazos
 Datos: SQLite (semillas, escaneos, hallazgos, solicitudes, bitácora)
+```
+
+Cookies Empresas:
+
+```
+Base de la PYME (solo lectura) → Descubrimiento (reglas exactas → Presidio → Claude)
+  → Mapa de datos (sensibles Ley 21.719) → Puntaje y recomendaciones
+  → Remediación: sugerir · preparar y probar en copia · ejecutar con aprobación, respaldo y deshacer
+Solicitud firmada desde Personas → Agente de derechos → acciones de remediación + respuesta
 ```
 
 **Las dos reglas que blindan el sistema, en el código y no en el prompt:**
@@ -151,19 +186,18 @@ Datos: SQLite (semillas, escaneos, hallazgos, solicitudes, bitácora)
 
 ```
 cookies/
-  cookies/      (paquete Python)
-    identity/   semillas, verificadores (OTP, bio, carnet, OAuth/OIDC) y alcance firmado
-    tools/      set de herramientas OSINT con interfaz común (apis.py, clis.py, chile.py)
-    agents/     orquestador, recolectores, resolución, analista, eliminación, bus SSE
-    graph/      grafo de exposición y puntaje de riesgo
-    legal/      plantillas (Ley 19.628, desindexación Google) y plazos
-    audit/      bitácora con hash encadenado
-    api/        FastAPI (main.py) y OAuth/OIDC (oauth.py)
-    llm.py      cliente Claude (o OpenAI con LLM_PROVIDER=openai)
-  web/          panel (HTML + JS, grafo con vis-network)
-  scripts/      check_llm.py (prueba la clave), run.sh
+  ARCHITECTURE.md   arquitectura oficial con diagramas
+  cookies/          paquete Python
+    core/           LLM, bitácora, atestación, base de datos, validadores chilenos
+    personas/       identidad, set OSINT, agentes, grafo, plantillas legales
+    empresas/       conectores, descubrimiento, puntaje, remediación, derechos, demo
+    api/            FastAPI: rutas de Personas, OAuth/OIDC y /empresas
+  web/              panel de Personas (/) y de Empresas (/empresas)
+  scripts/          check_llm.py (prueba la clave), run.sh
   tests/
 ```
+
+El detalle de cada módulo está en [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### Endpoints
 
@@ -180,6 +214,15 @@ cookies/
 | GET | `/takedowns` | Estado y plazos |
 | GET | `/audit` | Bitácora y verificación de la cadena |
 | GET | `/tools` | Estado del set de herramientas |
+| POST | `/empresas/connections` | Conecta una base (sqlite, postgres, mysql, csv, excel) en solo lectura |
+| POST | `/empresas/connections/demo` | Crea y conecta la clínica dental sintética |
+| POST | `/empresas/connections/{id}/discover` | Descubre el mapa de datos y el puntaje |
+| GET | `/empresas/connections/{id}/actions` | Acciones de remediación |
+| POST | `/empresas/actions/{id}/test`, `/execute`, `/undo` | Probar en copia, ejecutar con aprobación, deshacer |
+| GET / POST | `/empresas/rights` | Bandeja de solicitudes de derechos |
+| POST | `/empresas/rights/{id}/resolve`, `/close` | El agente la resuelve; marcar respondida |
+
+`POST /findings/{id}/takedown` acepta `{"empresa": true}` para entregar la solicitud a Cookies Empresas.
 
 ---
 

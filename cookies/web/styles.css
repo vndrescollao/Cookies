@@ -31,3 +31,10 @@ dialog { background:var(--card); color:var(--tx); border:1px solid var(--line); 
 dialog textarea, dialog input { width:100%; margin:6px 0; }
 .tag { font-size:11px; padding:1px 6px; border-radius:4px; background:#30363d; }
 @media (max-width: 900px) { main, .grid { grid-template-columns:1fr; } }
+
+nav { display:flex; gap:6px; margin-top:10px; }
+nav a { color:var(--mut); text-decoration:none; padding:3px 12px; border:1px solid var(--line); border-radius:6px; }
+nav a.active { color:var(--tx); border-color:var(--acc); }
+a { color:var(--info); }
+.sens { color:var(--bad); font-weight:600; }
+pre { white-space:pre-wrap; background:#0d1117; border:1px solid var(--line); border-radius:6px; padding:8px; font-size:12px; }

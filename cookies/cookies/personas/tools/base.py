@@ -10,8 +10,8 @@ import tempfile
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .. import audit, config
-from ..identity.scope import Scope, ScopeError
+from cookies.core import audit, config
+from cookies.personas.identity.scope import Scope, ScopeError
 
 log = logging.getLogger("cookies.tools")
 

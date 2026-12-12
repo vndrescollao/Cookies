@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 
 import httpx
 
-from .. import audit, config, db
+from cookies.core import audit, config, db
 from . import carnet, mailer
 
 KINDS = {"email", "phone", "username", "name", "rut"}

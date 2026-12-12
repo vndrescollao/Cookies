@@ -12,9 +12,9 @@ import json
 import uuid
 from datetime import datetime, timezone
 
-from .. import audit, db
-from .. import graph as graphmod
-from ..identity.scope import Scope
+from cookies.core import audit, db
+from cookies.personas import graph as graphmod
+from cookies.personas.identity.scope import Scope
 from . import analyst, bus, collectors, resolver
 
 

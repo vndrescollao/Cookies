@@ -12,11 +12,13 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .. import audit, config, db, identity, llm
-from .. import graph as graphmod
-from ..agents import analyst, bus, orchestrator, takedown
-from ..identity import scope as scopemod
-from ..tools import status as tools_status
+from cookies.core import audit, config, db, llm
+from cookies.personas import identity
+from cookies.personas import graph as graphmod
+from cookies.personas.agents import analyst, bus, orchestrator, takedown
+from cookies.personas.identity import scope as scopemod
+from cookies.personas.tools import status as tools_status
+from . import empresas as empresas_api
 from . import oauth
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -33,6 +35,7 @@ async def lifespan(_app):
 app = FastAPI(title="Cookies", version="0.1.0", lifespan=lifespan,
               description="Mapea tu exposición en la web y persigue su eliminación.")
 app.include_router(oauth.router)
+app.include_router(empresas_api.router)
 _tasks: set[asyncio.Task] = set()
 
 
@@ -55,6 +58,7 @@ class ScanIn(BaseModel):
 class TakedownIn(BaseModel):
     to: str | None = None
     send: bool = False
+    empresa: bool = False  # entregar a una PYME que usa Cookies Empresas
 
 
 def _bad(exc: Exception):
@@ -198,7 +202,7 @@ def preview_takedown(finding_id: str):
 
 @app.post("/findings/{finding_id}/takedown")
 def create_takedown(finding_id: str, body: TakedownIn):
-    return takedown.create(_finding(finding_id), body.to, body.send)
+    return takedown.create(_finding(finding_id), body.to, body.send, body.empresa)
 
 
 def _finding(finding_id: str) -> dict:
@@ -223,6 +227,11 @@ def audit_log():
 @app.get("/")
 def index():
     return FileResponse(WEB / "index.html")
+
+
+@app.get("/empresas")
+def empresas_panel():
+    return FileResponse(WEB / "empresas.html")
 
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")

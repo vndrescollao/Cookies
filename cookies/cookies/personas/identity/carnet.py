@@ -17,27 +17,11 @@ from __future__ import annotations
 import io
 from urllib.parse import parse_qs, urlparse
 
-from .. import config
+from cookies.core import config
+from cookies.core.chile import rut_dv, valid_rut  # noqa: F401  (reexportados)
 
 MIN_LIVENESS_FRAMES = 3
 FACE_TOLERANCE = 0.55
-
-
-def rut_dv(num: int) -> str:
-    s, m = 0, 2
-    for d in reversed(str(num)):
-        s += int(d) * m
-        m = 2 if m == 7 else m + 1
-    r = 11 - s % 11
-    return {11: "0", 10: "K"}.get(r, str(r))
-
-
-def valid_rut(rut: str) -> bool:
-    try:
-        num, dv = rut.replace(".", "").upper().split("-")
-        return rut_dv(int(num)) == dv
-    except (ValueError, AttributeError):
-        return False
 
 
 def parse_qr(text: str) -> dict:

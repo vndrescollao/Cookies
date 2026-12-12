@@ -166,13 +166,18 @@ async function openTakedown(id) {
   $("#tdTitle").textContent = d.asunto || "Sin solicitud automática";
   $("#tdAction").textContent = `${d.clase}: ${d.accion}`;
   $("#tdBody").value = d.cuerpo || "";
-  $("#tdSend").disabled = !d.cuerpo;
+  $("#tdSend").disabled = !d.cuerpo; $("#tdEmpresa").disabled = !d.cuerpo;
   $("#tdDialog").showModal();
 }
 $("#tdClose").onclick = () => $("#tdDialog").close();
 $("#tdSend").onclick = async () => {
   const r = await api(`/findings/${currentFinding}/takedown`, { method: "POST", body: JSON.stringify({ to: $("#tdTo").value, send: true }) });
   $("#tdAction").textContent = `Estado: ${r.estado}. Plazo de respuesta: ${r.plazos[0].vence} (${r.plazos[0].norma}).`;
+};
+
+$("#tdEmpresa").onclick = async () => {
+  const r = await api(`/findings/${currentFinding}/takedown`, { method: "POST", body: JSON.stringify({ empresa: true }) });
+  $("#tdAction").innerHTML = `Estado: ${esc(r.estado)}. Mírala llegar en el <a href="/empresas">panel de Empresas</a>.`;
 };
 
 $("#auditBtn").onclick = async () => {

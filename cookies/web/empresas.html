@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cookies Empresas</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header>
+  <h1>cook<span>ies</span> · Empresas</h1>
+  <p>Descubre qué datos personales guarda tu PYME, cuáles son sensibles y cómo cumplir la Ley 21.719.</p>
+  <nav><a href="/">Personas</a><a class="active" href="/empresas">Empresas</a></nav>
+  <div id="health" class="pill">…</div>
+</header>
+<main>
+  <section class="card">
+    <h2>1 · Conecta tu base (solo lectura)</h2>
+    <button id="demoBtn">Usar la clínica dental de demo</button>
+    <form id="connForm" class="row" style="margin-top:10px">
+      <input id="cName" placeholder="Nombre" required>
+      <select id="cType"><option>sqlite</option><option>postgres</option><option>mysql</option><option>csv</option><option>excel</option></select>
+      <input id="cTarget" placeholder="postgresql://lector:...@host/db  o  /ruta/archivo.csv" required style="flex:1">
+      <button>Conectar</button>
+    </form>
+    <div id="connMsg" class="hint">La conexión es de solo lectura. Para producción usa un usuario con permiso solo de SELECT.</div>
+    <ul id="conns"></ul>
+  </section>
+
+  <section class="card">
+    <h2>2 · Puntaje</h2>
+    <div id="score" class="hint">Descubre una conexión para ver el puntaje.</div>
+  </section>
+
+  <section class="card wide">
+    <h2>3 · Mapa de datos</h2>
+    <table id="map"></table>
+  </section>
+
+  <section class="card wide">
+    <h2>4 · Remediación (sugerir → preparar y probar en copia → ejecutar con aprobación)</h2>
+    <table id="actions"></table>
+  </section>
+
+  <section class="card wide">
+    <h2>5 · Solicitudes de derechos</h2>
+    <p class="hint">Las solicitudes que envían las personas desde Cookies llegan aquí firmadas. El agente busca al titular y prepara la respuesta.</p>
+    <div id="rights"></div>
+  </section>
+</main>
+<script src="/static/empresas.js"></script>
+</body>
+</html>

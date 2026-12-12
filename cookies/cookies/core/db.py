@@ -76,3 +76,15 @@ def reset_for_tests(path) -> None:
         _conn.close()
     _conn = None
     config.DB_PATH = path
+
+
+# Tablas de Cookies Empresas
+SCHEMA_EMPRESAS = """
+CREATE TABLE IF NOT EXISTS emp_connections (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, target TEXT NOT NULL,
+  created_at TEXT NOT NULL, datamap TEXT
+);
+CREATE TABLE IF NOT EXISTS emp_actions (id TEXT PRIMARY KEY, connection_id TEXT NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS emp_rights (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+"""
+SCHEMA += SCHEMA_EMPRESAS

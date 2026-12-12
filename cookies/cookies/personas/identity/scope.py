@@ -13,7 +13,7 @@ import json
 import time
 from dataclasses import dataclass, field
 
-from .. import audit, config
+from cookies.core import audit, config
 from . import verified_seeds
 
 TTL_SECONDS = 2 * 60 * 60  # el alcance vence en 2 horas

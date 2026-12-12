@@ -14,7 +14,8 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import RedirectResponse
 
-from .. import config, identity
+from cookies.core import config
+from cookies.personas import identity
 
 router = APIRouter(prefix="/identity/oauth", tags=["identidad"])
 _states: dict[str, tuple[str, str]] = {}  # state -> (proveedor, seed_id)

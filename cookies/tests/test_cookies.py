@@ -4,14 +4,14 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from cookies import audit, db
-from cookies.identity import carnet, scope as scopemod
+from cookies.core import audit, db
+from cookies.personas.identity import carnet, scope as scopemod
 
 
 @pytest.fixture
 def client(monkeypatch):
     # Sin red: las herramientas que consultan internet sin clave van a modo demo
-    from cookies.tools import apis
+    from cookies.personas.tools import apis
     monkeypatch.setattr(apis.Gravatar, "available", lambda self: (False, "prueba sin red"))
     monkeypatch.setattr(apis.GitHub, "available", lambda self: (False, "prueba sin red"))
     from cookies.api.main import app

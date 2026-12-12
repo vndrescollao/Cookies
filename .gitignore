@@ -13,5 +13,7 @@ venv/
 # Datos locales de Cookies (bitácora, casos)
 cookies/data/*.db
 cookies/data/*.sqlite*
+cookies/data/demo/
+cookies/data/respaldos/
 
 .DS_Store

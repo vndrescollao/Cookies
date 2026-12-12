@@ -11,7 +11,7 @@ import hmac
 import json
 from datetime import datetime, timezone
 
-from .. import config, db
+from . import config, db
 
 GENESIS = "0" * 64
 

@@ -6,8 +6,9 @@ import logging
 import uuid
 from datetime import date
 
-from .. import audit, db, legal, llm
-from ..identity import mailer, verified_seeds
+from cookies.core import audit, db, llm
+from cookies.personas import legal
+from cookies.personas.identity import mailer, verified_seeds
 
 log = logging.getLogger("cookies.takedown")
 
@@ -61,13 +62,32 @@ def draft(finding: dict, polish: bool = True) -> dict:
     return out
 
 
-def create(finding: dict, to: str | None, send: bool) -> dict:
+def to_empresa(finding: dict, d: dict) -> dict:
+    """Entrega la solicitud a una PYME que usa Cookies Empresas, firmada con las
+    semillas verificadas del titular. En la demo es una llamada en el mismo
+    proceso; en producción, un POST a la API de la PYME."""
+    from cookies.core import attest
+    from cookies.empresas import rights
+
+    seeds = verified_seeds()
+    pick = lambda k: next((s["value"] for s in seeds if s["kind"] == k), None)
+    payload = {"tipo": "supresion", "url": finding.get("url", ""), "mensaje": d["cuerpo"],
+               "titular": {"email": pick("email"), "rut": pick("rut"), "nombre": pick("name")},
+               "verificacion": ", ".join(sorted({s["method"] for s in seeds}))}
+    return rights.receive(payload, attest.sign(payload), origin="cookies-personas")
+
+
+def create(finding: dict, to: str | None, send: bool, empresa: bool = False) -> dict:
     d = draft(finding)
     tid = uuid.uuid4().hex[:12]
     today = date.today()
     item = {"id": tid, **d, "to": to or "", "estado": "borrador", "creado": today.isoformat(),
             "plazos": legal.deadlines(today), "url": finding.get("url", "")}
-    if send and to and d["cuerpo"]:
+    if empresa and d["cuerpo"]:
+        req = to_empresa(finding, d)
+        item.update(estado="entregada a Cookies Empresas", solicitud_empresa=req["id"],
+                    enviado=today.isoformat())
+    elif send and to and d["cuerpo"]:
         res = mailer.send(to, d["asunto"], d["cuerpo"], reply_to=_identity_fields()["contacto"] or None)
         item["estado"] = "enviada" if res.get("sent") else "enviada (simulada)"
         item["enviado"] = today.isoformat()

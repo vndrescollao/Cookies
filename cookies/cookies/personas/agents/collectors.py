@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import asyncio
 
-from ..identity.scope import Scope
-from ..tools import by_kind
-from ..tools.base import ToolResult
+from cookies.personas.identity.scope import Scope
+from cookies.personas.tools import by_kind
+from cookies.personas.tools.base import ToolResult
 
 AGENTS = {
     "web": "Agente web: buscadores y páginas que te mencionan.",

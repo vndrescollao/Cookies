@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from .. import config
+from cookies.core import config
 from .base import TIMEOUT_API_S, Finding, Tool, clip
 
 

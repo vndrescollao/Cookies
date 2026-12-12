@@ -4,8 +4,8 @@ from __future__ import annotations
 import json
 import logging
 
-from .. import graph as graphmod
-from .. import llm
+from cookies.personas import graph as graphmod
+from cookies.core import llm
 
 log = logging.getLogger("cookies.analyst")
 

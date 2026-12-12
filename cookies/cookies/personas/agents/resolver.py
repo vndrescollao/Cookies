@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import logging
 
-from .. import llm
+from cookies.core import llm
 
 log = logging.getLogger("cookies.resolver")
 

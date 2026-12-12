@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import httpx
 
-from .. import config
+from cookies.core import config
 
 
 def send(to: str, subject: str, text: str, reply_to: str | None = None) -> dict:
