@@ -198,6 +198,7 @@ def _graph(scan_id: str):
 def scan(scan_id: str):
     s = _scan(scan_id)
     s.pop("scope", None)
+    s["presupuesto"] = json.loads(s.pop("budget") or "null")
     return {**s, "findings": orchestrator.findings_of(scan_id)}
 
 

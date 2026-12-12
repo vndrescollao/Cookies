@@ -46,6 +46,10 @@ def conn() -> sqlite3.Connection:
             _conn.execute("ALTER TABLE emp_connections ADD COLUMN write_env TEXT")
         except sqlite3.OperationalError:
             pass
+        try:  # migración: presupuesto usado por cada escaneo (ADR 0017)
+            _conn.execute("ALTER TABLE scans ADD COLUMN budget TEXT")
+        except sqlite3.OperationalError:
+            pass
     return _conn
 
 
