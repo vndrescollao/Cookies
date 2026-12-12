@@ -10,10 +10,11 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# Datos locales de Cookies (bitácora, casos)
-cookies/data/*.db
-cookies/data/*.sqlite*
-cookies/data/demo/
-cookies/data/respaldos/
+# Datos locales de Argus (bitácora, casos)
+argus/data/*.db
+argus/data/*.sqlite*
+argus/data/demo/
+argus/data/respaldos/
+argus/data/keys/
 
 .DS_Store
