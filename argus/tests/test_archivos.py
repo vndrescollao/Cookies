@@ -68,3 +68,32 @@ def test_download_refuses_traversal_and_unknown(client, token, name):
 def test_upload_rejects_unknown_format(client):
     r = client.post("/empresas/subir", files={"archivo": ("malo.exe", b"MZ")})
     assert r.status_code == 400
+
+
+def test_health_next_to_identifiers_is_never_medium(client):
+    """Salud junto a RUT o contacto en la misma tabla sube el riesgo a alto; con tarjetas, a crítico."""
+    res = client.post("/empresas/ejemplos/clinica").json()
+    assert res["nivel"] == "critico" and res["puntaje"] <= 19
+
+
+def test_plain_text_documents_are_accepted_and_corrected(client):
+    from argus.core.chile import rut_dv
+
+    rut = f"45.123.456-{rut_dv(45123456)}"
+    body = (f"Ficha de prueba [DEMO]\nPaciente con RUT {rut}, correo ana@ejemplo.cl.\n"
+            "Diagnóstico: depresión mayor, toma sertralina.\n").encode()
+    res = client.post("/empresas/subir", files={"archivo": ("ficha.txt", body)}).json()
+    assert res["conexion"]["formato"] == "txt" and any(h["sensible"] for h in res["hallazgos"])
+    fixed = client.post(f"/empresas/connections/{res['conexion']['id']}/corregir", json={}).json()
+    url = next(f["url"] for f in fixed["archivos"] if f["nombre"].endswith("_corregido.txt"))
+    text = client.get(url).text
+    assert "[dato de salud]" in text and rut not in text
+
+
+def test_synthetic_ruts_are_outside_the_assigned_range():
+    import random
+
+    from argus.empresas.demo import _rut
+
+    rng = random.Random(1)
+    assert all(45_000_000 <= int(_rut(rng).split("-")[0]) <= 49_999_999 for _ in range(200))
