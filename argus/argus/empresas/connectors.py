@@ -1,4 +1,4 @@
-"""Conectores de SOLO LECTURA: SQLite, Postgres, MySQL, CSV y Excel.
+"""Conectores de SOLO LECTURA: SQLite, Postgres, MySQL, CSV, Excel, PDF y Word.
 
 La solo lectura se impone en la conexión, no solo en la buena intención:
   * SQLite: se abre con `mode=ro` (el archivo no se puede modificar).
@@ -149,6 +149,50 @@ class FileConnector(Connector):
         return [r for r in self._data.get(table, []) if str(r.get(column, "")).lower() == v][:limit]
 
 
+class DocumentConnector(Connector):
+    """PDF o Word como una tabla «documento» con un párrafo por fila (columna «texto»)."""
+
+    def __init__(self, path: str):
+        p = Path(path)
+        if not p.exists():
+            raise ConnectorError(f"No existe el archivo {path}")
+        self.path = p
+        self.paragraphs = read_paragraphs(p)
+        self.type = "pdf" if p.suffix.lower() == ".pdf" else "docx"
+
+    def tables(self):
+        return [Table("documento", ["texto"], len(self.paragraphs))]
+
+    def sample(self, table, column, n=SAMPLE_ROWS):
+        return self.paragraphs[:n]
+
+    def find(self, table, column, value, limit=50):
+        v = str(value).lower()
+        return [{"parrafo": i + 1, "texto": t} for i, t in enumerate(self.paragraphs) if v in t.lower()][:limit]
+
+
+def read_paragraphs(p: Path) -> list[str]:
+    suffix = p.suffix.lower()
+    if suffix == ".docx":
+        try:
+            import docx
+        except ImportError as exc:
+            raise ConnectorError("Instala python-docx: pip install python-docx") from exc
+        return [t for t in (par.text.strip() for par in docx.Document(str(p)).paragraphs) if t]
+    if suffix == ".pdf":
+        try:
+            from pypdf import PdfReader
+        except ImportError as exc:
+            raise ConnectorError("Instala pypdf: pip install pypdf") from exc
+        out = []
+        for page in PdfReader(str(p)).pages:
+            for line in (page.extract_text() or "").splitlines():
+                if line.strip():
+                    out.append(" ".join(line.split()))
+        return out
+    raise ConnectorError("Documento no soportado (usa .pdf o .docx)")
+
+
 def _table_name(s: str) -> str:
     return re.sub(r"\W+", "_", s).strip("_") or "hoja"
 
@@ -160,4 +204,6 @@ def open_connector(type_: str, target: str) -> Connector:
         return SQLConnector(target)
     if type_ in {"csv", "excel"}:
         return FileConnector(target)
+    if type_ in {"pdf", "docx"}:
+        return DocumentConnector(target)
     raise ConnectorError(f"Tipo de conexión desconocido: {type_}")
