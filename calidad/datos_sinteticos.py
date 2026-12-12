@@ -2,9 +2,10 @@
 """Revisa que no entren datos personales reales al repo (bases Hackaconce 11.1).
 
 Falla si encuentra, en los archivos versionados:
-  - un RUT con dígito verificador válido que no está en la lista de RUT sintéticos;
+  - un RUT con dígito verificador válido fuera del rango sintético (45 a 49 millones) y de la lista;
   - un correo en un dominio de correo personal (gmail, hotmail, outlook, etc.);
-  - un archivo de base de datos, respaldo, planilla o llave (.db, .sqlite, .xlsx, .csv, .pem, .env...).
+  - un archivo de base de datos, respaldo, planilla o llave (.db, .sqlite, .xlsx, .csv, .pem, .env...);
+    las planillas solo se aceptan en las carpetas de ejemplos sintéticos (CARPETAS_EJEMPLOS).
 Avisa (sin fallar) por teléfonos móviles chilenos que no tengan pinta de ficticios.
 
 Si un dato es sintético y aun así salta, agrégalo a calidad/datos-sinteticos.txt.
@@ -33,6 +34,11 @@ EXT_PROHIBIDAS = {
     ".db", ".sqlite", ".sqlite3", ".xlsx", ".xls", ".csv", ".parquet", ".dump", ".bak",
     ".pem", ".key", ".p12", ".pfx", ".env",
 }
+# Rango de RUN sintéticos del proyecto: 45 a 49 millones, fuera de los asignados hoy.
+RANGO_SINTETICO = (45_000_000, 49_999_999)
+# Carpetas de ejemplos sintéticos donde sí se permiten planillas (.csv, .xlsx).
+CARPETAS_EJEMPLOS = ("argus/web/ejemplos/", "argus/tests/fixtures/")
+EXT_PLANILLA = {".csv", ".xlsx", ".xls"}
 # Prefijos de móvil que el proyecto usa como ficticios.
 MOVIL_FICTICIO = ("9000", "9111", "91234")
 
@@ -73,7 +79,8 @@ def main() -> int:
         if rel == "calidad/datos-sinteticos.txt" or not ruta.is_file():
             continue
         nombre = ruta.name.lower()
-        if ruta.suffix.lower() in EXT_PROHIBIDAS or (nombre.startswith(".env") and nombre != ".env.example"):
+        en_ejemplos = rel.startswith(CARPETAS_EJEMPLOS) and ruta.suffix.lower() in EXT_PLANILLA
+        if (ruta.suffix.lower() in EXT_PROHIBIDAS and not en_ejemplos) or (nombre.startswith(".env") and nombre != ".env.example"):
             errores.append(f"{rel}: archivo de datos, respaldo o llave; no se versiona")
             continue
         try:
@@ -84,7 +91,8 @@ def main() -> int:
             for m in RUT.finditer(linea):
                 cuerpo = m.group(1).replace(".", "")
                 rut = f"{cuerpo}-{m.group(2).upper()}"
-                if dv(cuerpo) == m.group(2).upper() and rut not in ok_lista:
+                sintetico = RANGO_SINTETICO[0] <= int(cuerpo) <= RANGO_SINTETICO[1]
+                if dv(cuerpo) == m.group(2).upper() and rut not in ok_lista and not sintetico:
                     errores.append(f"{rel}:{n}: RUT válido {m.group(0)} (si es sintético, agrégalo a calidad/datos-sinteticos.txt)")
             for m in CORREO.finditer(linea):
                 if m.group(2).lower() in DOMINIOS_PERSONALES and m.group(0).lower() not in ok_lista:

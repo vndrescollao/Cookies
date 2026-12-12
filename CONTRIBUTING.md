@@ -21,7 +21,7 @@ cd .. && git config core.hooksPath calidad/hooks           # activa el hook de p
 | Bloquea | No bloquea |
 |---|---|
 | Secretos (llaves, tokens, `.env`) | Estilo y formato |
-| Datos reales: RUT válidos no listados, correos personales, `.db`/`.csv`/`.xlsx` | Avisos de teléfonos |
+| Datos reales: RUT válidos fuera de 45–49 millones y de la lista, correos personales, `.db`, y `.csv`/`.xlsx` fuera de `argus/web/ejemplos/` | Avisos de teléfonos |
 | Errores de Python (sintaxis, nombres indefinidos) | |
 | Sintaxis de los `.js` del panel | |
 | Pruebas rotas (`pytest`) | |
@@ -29,7 +29,7 @@ cd .. && git config core.hooksPath calidad/hooks           # activa el hook de p
 ## Datos
 
 Las bases de Hackaconce (11.1) prohíben datos reales propios o ajenos: **solo datos sintéticos**
-(`@ejemplo.cl`, móviles `+56900000…`, RUT de `calidad/datos-sinteticos.txt`). Si un RUT inventado
+(`@ejemplo.cl` o `@correo.example`, móviles `+56900000…`, RUT entre 45 y 49 millones o de `calidad/datos-sinteticos.txt`). Si un RUT inventado
 salta en la verificación, agrégalo a esa lista. Un falso positivo de secreto se marca con
 `# noqa: secreto` en la misma línea.
 
