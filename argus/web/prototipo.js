@@ -990,9 +990,15 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
       if (d.includes("papel")) cards.push(`<div class="card"><div class="row" style="justify-content:space-between"><h3>Tus registros en papel</h3><span class="tag">Guía</span></div>
         <ol class="guia"><li>Guarda fichas y carpetas bajo llave, con una lista de quién puede abrirlas.</li><li>Digitaliza solo lo que usas seguido; lo demás, define cuánto tiempo guardarlo.</li><li>Sube fotos o escaneos: Argus los lee y te dice qué es sensible.</li></ol>
         <p class="mut">La lectura de fotos (OCR) corre en el servidor de Argus; en esta demo usa la ficha de ejemplo, ya pasada a texto.</p><div class="row"><button class="btn sm" data-ej-ir="ficha">Ver la ficha de ejemplo</button></div></div>`);
+      const otras = [["Google Sheets", "Planillas en línea"], ["Correo", "Gmail u Outlook: adjuntos y contactos"], ["Agenda o reservas", "Software de horas y pacientes"], ["Punto de venta", "Caja, boletas y clientes"], ["Contabilidad o ERP", "Facturas, proveedores y trabajadores"], ["CRM", "Clientes y oportunidades"], ["Formularios web", "Lo que llega desde tu sitio"], ["Base de datos propia", "PostgreSQL, MySQL, SQL Server"]]
+        .filter(([n]) => !(n === "Base de datos propia" && d.includes("base")));
+      cards.push(`<div class="card full"><div class="row" style="justify-content:space-between"><h3>Conecta otras fuentes</h3><span class="tag">Simulado en la demo</span></div>
+        <p>Conecta todas las que uses: Argus las revisa juntas, en solo lectura, y las suma a tu documentación.</p>
+        <div class="catalogo">${otras.map(([n, t]) => `<div class="conn"><span><b>${n}</b><small>${t}</small></span><button class="btn sm" data-conn="${n}">Conectar</button></div>`).join("")}</div>
+        <form class="otra" id="d-otra"><label for="d-otra-n">¿Usas otra herramienta?</label><div class="row"><input id="d-otra-n" placeholder="Nombre del programa o servicio" autocomplete="off"><button class="btn sm" type="submit">Pedir conector</button></div><p class="mut" id="d-otra-r" aria-live="polite"></p></form></div>`);
       cards[r.canal === "chat" ? "unshift" : "push"](`<div class="card"><div class="row" style="justify-content:space-between"><h3>${r.canal === "chat" ? "Tu asistente por chat" : "También por chat"}</h3><span class="tag">$9.990 al mes</span></div>
         <p>Protege los datos de tu negocio desde WhatsApp por $9.990 mensuales. Nosotros nos encargamos de la documentación.</p><div class="row"><button class="btn ${r.canal === "chat" ? "pri" : ""} sm" data-ir="asistente">Abrir el asistente</button></div></div>`);
-      el.innerHTML = `<div class="diag-top"><h2>Esto es lo que te recomiendo</h2><button class="btn sm" id="d-rehacer">Rehacer el diagnóstico</button></div>
+      el.innerHTML = `${this.cabeza()}
         <p class="frase">${esc(frase)}</p><div class="herr">${cards.map((c, i) => i === 0 ? c.replace('<div class="card', '<div class="card pri-card').replace(/<span class="tag">[^<]*<\/span>/, '<span class="chip pri-chip">Empieza aquí</span>').replace('class="btn sm"', 'class="btn pri sm"') : c).join("")}</div>`;
       this.enlazar(el);
     },
@@ -1002,7 +1008,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
       if (p.includes("mensajes")) cards.push(`<div class="card"><h3>Antes de enviar</h3><p>Pega lo que vas a mandar y te digo qué se deduce de ti y a cuántas personas te acota, con una versión que te vuelve a esconder.</p><div class="row"><button class="btn pri sm" data-ir="antes">Revisar un mensaje</button></div></div>`);
       if (p.includes("rastro")) cards.push(`<div class="card"><h3>Tu rastro en internet</h3><p>Argus Personas busca lo publicado sobre ti, solo desde datos que pruebas que son tuyos (ClaveÚnica, código por correo o SMS), y pide que lo borren.</p><div class="row">${location.protocol.startsWith("http") ? '<a class="btn sm" href="/panel">Abrir Argus Personas</a>' : '<span class="tag">Disponible con el servidor de Argus</span>'}</div></div>`);
       if (p.includes("empresas")) cards.push(`<div class="card full"><h3>Pide a una empresa tus datos</h3><p>Hoy la Ley 19.628 te da derecho a saber qué datos tiene una empresa sobre ti y a pedir que los corrija o borre. Desde octubre de 2027, la Ley 21.719 lo amplía. Te dejo la carta lista para completar.</p><div class="row"><button class="btn sm" id="d-carta">Descargar carta</button></div></div>`);
-      el.innerHTML = `<div class="diag-top"><h2>Esto es lo que te recomiendo</h2><button class="btn sm" id="d-rehacer">Rehacer el diagnóstico</button></div>
+      el.innerHTML = `${this.cabeza()}
         <div class="herr">${cards.join("")}</div>`;
       this.enlazar(el);
       $("#d-carta") && ($("#d-carta").onclick = () => {
@@ -1010,8 +1016,22 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
         const a = document.createElement("a"); a.href = f.url; a.download = f.nombre; a.click();
       });
     },
+    cabeza() {
+      const fl = this.flujo();
+      const txt = k => { const q = PREG[k], v = this.r[k]; const nom = id => (q.ops.find(o => o[0] === id) || [, id])[1]; return Array.isArray(v) ? v.map(nom).join(", ") : (v ? nom(v) : ""); };
+      return `<div class="diag-top"><h2>Esto es lo que te recomiendo</h2><div class="row"><button class="btn sm" id="d-volver">Atrás</button><button class="btn sm" id="d-rehacer">Empezar de nuevo</button></div></div>
+        <details class="card plain resp-diag"><summary>Tus respuestas</summary><dl>${fl.map((k, i) => `<div><dt>${esc(PREG[k].t)}</dt><dd>${esc(txt(k) || "Sin responder")}</dd><button class="btn sm" data-editar="${i}">Cambiar</button></div>`).join("")}</dl></details>`;
+    },
     enlazar(el) {
       $("#d-rehacer").onclick = () => this.reiniciar();
+      $("#d-volver").onclick = () => { this.i = this.flujo().length - 1; this.pintar(); };
+      $$("[data-editar]", el).forEach(b => b.onclick = () => { this.i = +b.dataset.editar; this.pintar(); });
+      const otra = $("#d-otra", el);
+      otra && (otra.onsubmit = e => {
+        e.preventDefault(); const n = $("#d-otra-n", el).value.trim();
+        $("#d-otra-r", el).textContent = n ? `Anotamos «${n}». Te avisamos cuando el conector esté listo; mientras, puedes exportar y subir el archivo. (Simulado en la demo.)` : "Escribe el nombre de la herramienta.";
+        if (n) $("#d-otra-n", el).value = "";
+      });
       $$("[data-ir]", el).forEach(b => b.onclick = () => ir(b.dataset.ir));
       $$("[data-ej-ir]", el).forEach(b => b.onclick = () => { ir("revisar"); revisar(fileFromEjemplo(b.dataset.ejIr)); });
       $$("[data-conn]", el).forEach(b => b.onclick = () => {

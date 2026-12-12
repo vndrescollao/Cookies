@@ -158,6 +158,17 @@ mark.g{background:var(--pri-bg);border-bottom-color:var(--pri)}
 .tag{display:inline-block;font:500 12px/1 var(--f);padding:5px 8px;border-radius:var(--r);border:1px solid var(--line2);color:var(--mut)}
 .conn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--sp3);align-items:center;padding:var(--sp3) 0;border-top:1px solid var(--line)}
 .conn .ok{color:var(--ok);font-weight:500}
+.conn span small{display:block;color:var(--mut);font:var(--t-table)}
+.catalogo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--sp6)}
+.otra{display:grid;gap:var(--sp2);border-top:1px solid var(--line);padding-top:var(--sp3)}
+.otra label{font-weight:500}
+.otra .row{flex-wrap:nowrap}
+.otra input{flex:1;min-width:0;border:1px solid var(--line2);border-radius:var(--r);min-height:38px;padding:0 var(--sp3);background:var(--bg);color:var(--ink);font:inherit}
+.otra p:empty{display:none}
+.resp-diag dl{display:grid;margin:var(--sp3) 0 0}
+.resp-diag dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:var(--sp3);align-items:center;padding:var(--sp2) 0;border-top:1px solid var(--line)}
+.resp-diag dt{color:var(--mut)}
+.resp-diag dd{margin:0;font-weight:500}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp2)}
 .form label{display:grid;gap:var(--sp1);font:var(--t-table);color:var(--mut)}
 .form input,.form select{border:1px solid var(--line2);border-radius:var(--r);min-height:38px;padding:0 var(--sp3);background:var(--bg);color:var(--ink)}
@@ -207,7 +218,7 @@ textarea:focus{border-color:var(--pri);outline:none}
 @media (max-width:900px){
   .top{padding:var(--sp3) var(--sp4);flex-wrap:wrap}
   main{padding:var(--sp4)}
-  .grid2,.pre-grid,.herr,.form,.chat-wrap,.det-grid,.ejemplos,.elige,.resumen{grid-template-columns:minmax(0,1fr)}
+  .grid2,.pre-grid,.herr,.form,.chat-wrap,.det-grid,.ejemplos,.elige,.resumen,.catalogo{grid-template-columns:minmax(0,1fr)}
   .phone{height:620px}
 }
 @media print{.top,.no-print{display:none}}
@@ -325,6 +336,10 @@ textarea[aria-invalid=true]{border-color:var(--s)}
   .chat-wrap .phone{height:560px}
 }
 @media (max-width:560px){
+  .resp-diag dl>div{grid-template-columns:minmax(0,1fr) auto}
+  .resp-diag dt{grid-column:1/-1}
+  .diag-top{flex-wrap:wrap}
+  .diag-top .row{flex-wrap:nowrap}
   .modo span{display:none}
   .brand h1{font-size:22px}
 }
