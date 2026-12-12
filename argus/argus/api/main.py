@@ -73,6 +73,16 @@ def _bad(exc: Exception):
     raise HTTPException(400, str(exc)) from exc
 
 
+@app.get("/leyes")
+def leyes_corpus(tema: str | None = None):
+    """Corpus legal que usan los agentes (ADR 0018): artículos citables, con fuente y vigencia."""
+    from argus.core import leyes
+
+    c = leyes.corpus()
+    ids = [a["id"] for a in leyes.fundamentos([tema], limite=100)] if tema else list(c["articulos"])
+    return {"version": c["version"], "articulos": leyes.citas(ids)}
+
+
 @app.get("/health")
 def health():
     return {"ok": True, "demo_mode": config.DEMO_MODE, "fuentes": config.FUENTES, "llm": llm.describe(),

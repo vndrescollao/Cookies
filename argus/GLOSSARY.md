@@ -32,6 +32,12 @@ Categoría que la Ley 21.719 protege con más exigencia: salud, datos biométric
 vida sexual, opiniones políticas o religiosas, entre otras. Los datos financieros (tarjetas,
 cuentas) no son sensibles en la ley, pero Argus los trata con el mismo cuidado operativo.
 
+**Fundamento legal**
+Un artículo de ley chilena del corpus de Argus, con id estable (`L19628-A12`), extracto literal,
+resumen y fuente. Los agentes solo pueden citar Fundamentos que se les entregaron; el código
+descarta el resto (ADR 0018).
+_Evitar:_ «cita» para un artículo que el modelo menciona sin id validado.
+
 ## Argus Personas
 
 **Semilla**

@@ -152,6 +152,18 @@ def _public(attrs: list[Attribute], findings: list[dict]) -> None:
                 a.public.append({"hallazgo": f.get("title", "")[:120], "fuente": f.get("source", "")})
 
 
+# Por qué importa (ADR 0018): ser identificable de forma indirecta ya es dato personal, y la salud es
+# un dato sensible. Lo cita el código, sin modelo; solo ids que existen en el corpus.
+CITA_IDENTIFICABLE = ["L19628-A2F", "L19628-2027-A2F"]
+CITA_SENSIBLE = ["L19628-A2", "L19628-A10", "L19628-2027-A16", "L19628-2027-A16BIS"]
+
+
+def _legal(identifiable: bool, sensitive: bool) -> list[dict]:
+    from argus.core import leyes
+
+    return leyes.citas((CITA_IDENTIFICABLE if identifiable else []) + (CITA_SENSIBLE if sensitive else []))
+
+
 def analyze(text: str, k_objetivo: float | None = None, hallazgos: list[dict] | None = None) -> dict:
     text = (text or "")[:MAX_TEXT]
     target = float(k_objetivo or config.PREENVIO_K)
@@ -181,6 +193,7 @@ def analyze(text: str, k_objetivo: float | None = None, hallazgos: list[dict] | 
         "supuestos": "k = población × producto de las fracciones que comparten cada atributo, suponiendo "
                      "independencia. Población: Censo 2017; fracciones aproximadas (ver atributos.json).",
         "reescritura": None,
+        "fundamentos": _legal(k < target, bool(sensitive)),
     }
     if k < target and attrs:
         choice, reached = minimal(attrs, target)

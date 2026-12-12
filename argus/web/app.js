@@ -146,11 +146,20 @@ $("#scanBtn").onclick = async () => {
   es.addEventListener("riesgo", (e) => {
     const r = JSON.parse(e.data);
     $("#risk").innerHTML = `<div class="score ${r.level === "alto" ? "bad" : r.level === "medio" ? "no" : "ok"}">${r.score}<small>/100</small></div>
-      <p>${esc(r.resumen)}</p><ul>${r.prioridades.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p class="hint">Análisis: ${esc(r.modo)}</p>`;
+      <p>${esc(r.resumen)}</p><ul>${r.prioridades.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p class="hint">Análisis: ${esc(r.modo)}</p>${citasHtml(r.citas)}`;
   });
   es.addEventListener("fin", async (e) => { es.close(); feed("✅ Listo."); $("#scanBtn").disabled = false; const d = JSON.parse(e.data); lastScan = d.scan_id; showBudget(d.presupuesto, d.hallazgos); showFindings(lastScan); });
   es.addEventListener("error", (e) => { if (e.data) feed(`<span class="bad">${esc(JSON.parse(e.data).mensaje)}</span>`); es.close(); $("#scanBtn").disabled = false; });
 };
+
+// Citas legales validadas por el backend (ADR 0018): etiqueta, resumen y enlace a la fuente
+function citasHtml(citas, titulo = "Fundamento legal") {
+  if (!citas || !citas.length) return "";
+  return `<details class="citas"><summary>${esc(titulo)} (${citas.length})</summary><ul>` + citas.map((c) =>
+    `<li><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.etiqueta)}</a> · ${esc(c.titulo)}` +
+    `${c.vigencia && !c.vigencia.startsWith("vigente") ? ` <span class="no">(${esc(c.vigencia)})</span>` : ""}<br><span class="hint">${esc(c.resumen)}</span></li>`).join("") +
+    `</ul><p class="hint">Resumen de Argus, no es texto legal. El enlace lleva al texto completo.</p></details>`;
+}
 
 const CORTE = { tiempo: "se acabó el tiempo", herramientas: "se alcanzó el tope de herramientas", llm: "se alcanzó el tope de llamadas al modelo" };
 function showBudget(b, total) {
@@ -175,7 +184,7 @@ async function openTakedown(id) {
   currentFinding = id;
   const d = await api(`/findings/${id}/takedown`);
   $("#tdTitle").textContent = d.asunto || "Sin solicitud automática";
-  $("#tdAction").textContent = `${d.clase}: ${d.accion}`;
+  $("#tdAction").innerHTML = `${esc(d.clase)}: ${esc(d.accion)}${citasHtml(d.citas, "En qué se basa la solicitud")}`;
   $("#tdBody").value = d.cuerpo || "";
   $("#tdSend").disabled = !d.cuerpo; $("#tdEmpresa").disabled = !d.cuerpo;
   $("#tdDialog").showModal();
@@ -239,6 +248,7 @@ async function preenvio() {
       <button id="peUse" type="button">Usar esta versión</button></div>`;
   }
   html += `<p class="hint">${esc(r.modo)} · ${esc(r.supuestos)}</p>`;
+  html += citasHtml(r.fundamentos, "Por qué importa según la ley");
   $("#peOut").innerHTML = html;
   if (r.reescritura) $("#peUse").onclick = () => { $("#peText").value = r.reescritura.texto; preenvio(); };
 }

@@ -14,6 +14,10 @@ from string import Template
 
 TEMPLATES = Path(__file__).parent / "plantillas"
 
+# Artículos que respaldan cada plantilla (ids de core/leyes/corpus.json, ADR 0018)
+CITAS = {"ley19628_eliminacion.txt": ["L19628-A12", "L19628-A16", "L19628-2027-A7"],
+         "desindexacion_google.txt": ["L19628-A12"]}
+
 # Clasificación por categoría y fuente
 PUBLIC_REGISTRIES = {"pjud", "mercado_publico"}
 ACCOUNT_TOOLS = {"holehe", "ignorant", "maigret", "sherlock"}
@@ -49,9 +53,9 @@ def add_business_days(start: date, n: int) -> date:
 
 def deadlines(sent: date) -> list[dict]:
     return [
-        {"norma": "Ley 19.628 art. 16", "vence": add_business_days(sent, 2).isoformat(),
+        {"norma": "Ley 19.628 art. 16", "vence": add_business_days(sent, 2).isoformat(), "cita": "L19628-A16",
          "si_no_responde": "Recurso de habeas data ante el juez de letras civil."},
-        {"norma": "Ley 21.719 (desde 15-oct-2027)", "vence": None,
+        {"norma": "Ley 21.719 (desde 15-oct-2027)", "vence": None, "cita": "L19628-2027-A11",
          "si_no_responde": "Reclamo ante la Agencia de Protección de Datos Personales."},
     ]
 

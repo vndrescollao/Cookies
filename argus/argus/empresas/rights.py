@@ -16,7 +16,7 @@ import logging
 import uuid
 from datetime import date, datetime, timezone
 
-from argus.core import attest, audit, db, llm
+from argus.core import attest, audit, db, leyes, llm
 from argus.personas import legal
 
 from . import remediation, service
@@ -27,7 +27,10 @@ log = logging.getLogger("argus.empresas.rights")
 SYSTEM = """Eres el agente de atención de derechos de Argus Empresas. Redacta, en español de
 Chile, la respuesta formal de una PYME a una solicitud de supresión de datos personales.
 Sé claro y cortés. Explica qué se eliminará, qué se anonimizará y qué se conserva por
-obligación legal (p. ej. la ficha clínica, Ley 20.584). No inventes hechos ni plazos."""
+obligación legal (p. ej. la ficha clínica, Ley 20.584). No inventes hechos ni plazos.
+""" + leyes.REGLA_PROMPT
+
+TEMAS = ["derechos", "plazos", "ficha_clinica", "datos_sensibles"]
 
 SCHEMA = {"type": "object", "properties": {"asunto": {"type": "string"}, "cuerpo": {"type": "string"}},
           "required": ["asunto", "cuerpo"], "additionalProperties": False}
@@ -126,14 +129,20 @@ def _draft_response(req: dict, matches: list[dict]) -> dict:
             "cuerpo": f"Estimado/a {nombre}:\n\nRecibimos su solicitud ({req['recibida']}) y verificamos su "
                       f"identidad. Resultado:\n" + "\n".join(lines) +
                       "\n\nQuedamos atentos a cualquier consulta.\n\nEncargado de datos personales",
-            "redaccion": "plantilla"}
+            "redaccion": "plantilla",
+            "citas": leyes.citas(["L19628-A12", "L19628-2027-A7"] + (["L20584-A13"] if any(m["sensible"] for m in matches) else []))}
     if llm.available("derechos"):
+        fund = leyes.fundamentos(TEMAS)
         try:
             out = llm.ask_json(SYSTEM, json.dumps({"solicitud": {k: req[k] for k in ("tipo", "recibida", "mensaje")},
-                                                   "resultado": matches, "borrador": base["cuerpo"]},
-                                                  ensure_ascii=False), SCHEMA, max_tokens=4000, role="derechos")
+                                                   "resultado": matches, "borrador": base["cuerpo"],
+                                                   "fundamentos": fund},
+                                                  ensure_ascii=False), leyes.con_citas(SCHEMA), max_tokens=4000,
+                               role="derechos")
             if out:
-                return {**out, "redaccion": f"llm ({llm.describe("derechos")})"}
+                valid, _ = leyes.revisar(out, fund)
+                return {"asunto": out["asunto"], "cuerpo": out["cuerpo"], "citas": valid or base["citas"],
+                        "redaccion": f"llm ({llm.describe("derechos")})"}
         except Exception as exc:
             log.warning("Respuesta con LLM falló: %s", exc)
     return base
