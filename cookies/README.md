@@ -15,8 +15,8 @@ Necesitas Python 3.11 o superior (`python3 --version`). Si no lo tienes: `brew i
 **1. Clona el repo y entra a la carpeta**
 
 ```bash
-git clone https://github.com/vndrescollao/cookies.git
-cd cookies/cookies
+git clone https://github.com/vndrescollao/Cookies.git
+cd Cookies/cookies
 ```
 
 **2. Crea el entorno e instala dependencias** (una sola vez, ~1 minuto)
