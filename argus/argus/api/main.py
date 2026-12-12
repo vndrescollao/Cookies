@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -249,6 +249,12 @@ def index():
 @app.get("/empresas")
 def empresas_panel():
     return FileResponse(WEB / "empresas.html")
+
+
+@app.get("/prototipo")
+def prototipo():
+    # Redirige para que los recursos relativos del prototipo (css, js) carguen desde /static.
+    return RedirectResponse("/static/prototipo.html")
 
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")
