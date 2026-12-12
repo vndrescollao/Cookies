@@ -39,7 +39,8 @@ TARJETAS_PRUEBA = ["4111111111111111", "5555555555554444", "4012888888881881", "
 
 
 def _rut(rng: random.Random) -> str:
-    n = rng.randint(8_000_000, 24_000_000)
+    # 45 a 49 millones: fuera del rango de RUN asignados hoy, para no calzar con una persona real
+    n = rng.randint(45_000_000, 49_999_999)
     return f"{n}-{rut_dv(n)}"
 
 
