@@ -242,6 +242,11 @@ def audit_log():
 
 # ── Panel web ────────────────────────────────────────────────
 @app.get("/")
+def landing():
+    return FileResponse(WEB / "landing.html")
+
+
+@app.get("/panel")
 def index():
     return FileResponse(WEB / "index.html")
 
