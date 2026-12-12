@@ -1,0 +1,8 @@
+Solicitud de desindexación (Google · «Resultados sobre ti»)
+Formulario: https://support.google.com/websearch/answer/12719076
+
+URL a desindexar: ${url}
+Motivo: la página muestra mis datos personales (${datos}) y facilita contactarme
+o ubicarme sin mi consentimiento.
+Nombre: ${nombre}
+Contacto: ${contacto}

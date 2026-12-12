@@ -1,0 +1,17 @@
+# Secretos: nunca se suben
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Datos locales de Rastro (bitácora, casos)
+rastro-propio/data/*.db
+rastro-propio/data/*.sqlite*
+
+.DS_Store

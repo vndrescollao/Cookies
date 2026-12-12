@@ -1,0 +1,228 @@
+"""API de Rastro propio (FastAPI). Arranca con:  uvicorn rastro.api.main:app --reload"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from .. import audit, config, db, identity, llm
+from .. import graph as graphmod
+from ..agents import analyst, bus, orchestrator, takedown
+from ..identity import scope as scopemod
+from ..tools import status as tools_status
+from . import oauth
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+WEB = Path(__file__).resolve().parents[2] / "web"
+
+@asynccontextmanager
+async def lifespan(_app):
+    db.conn()
+    audit.log("sistema", "servidor.iniciado", demo=config.DEMO_MODE, llm=llm.describe(),
+              llm_configurado=llm.available())
+    yield
+
+
+app = FastAPI(title="Rastro propio", version="0.1.0", lifespan=lifespan,
+              description="Mapea tu exposición en la web y persigue su eliminación.")
+app.include_router(oauth.router)
+_tasks: set[asyncio.Task] = set()
+
+
+class SeedIn(BaseModel):
+    kind: str
+    value: str
+    method: str | None = None
+
+
+class VerifyIn(BaseModel):
+    seed_id: str
+    code: str | None = None
+    url: str | None = None
+
+
+class ScanIn(BaseModel):
+    scope_token: str
+
+
+class TakedownIn(BaseModel):
+    to: str | None = None
+    send: bool = False
+
+
+def _bad(exc: Exception):
+    raise HTTPException(400, str(exc)) from exc
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "demo_mode": config.DEMO_MODE, "llm": llm.describe(), "llm_configurado": llm.available()}
+
+
+@app.get("/tools")
+def tools():
+    return tools_status()
+
+
+# ── Identidad ────────────────────────────────────────────────
+@app.get("/identity/seeds")
+def seeds():
+    return {"seeds": identity.list_seeds(), "methods": {k: [identity.DEFAULT_METHOD[k]] + sorted(v - {identity.DEFAULT_METHOD[k]})
+                                                    for k, v in identity.METHODS.items()}}
+
+
+@app.post("/identity/seeds")
+def add_seed(body: SeedIn):
+    try:
+        return identity.add_seed(body.kind, body.value, body.method)
+    except identity.VerificationError as exc:
+        _bad(exc)
+
+
+@app.post("/identity/verify")
+def verify(body: VerifyIn):
+    """Valida el código, la bio o la ClaveÚnica simulada. Si hay semillas verificadas,
+    devuelve además el alcance firmado para lanzar escaneos."""
+    try:
+        seed = identity.verify(body.seed_id, code=body.code, url=body.url)
+    except identity.VerificationError as exc:
+        _bad(exc)
+    return {"seed": seed, **scopemod.issue()}
+
+
+@app.post("/identity/verify/carnet")
+async def verify_carnet(seed_id: str = Form(...), qr_text: str = Form(...), liveness_frames: int = Form(0),
+                        selfie: UploadFile | None = File(None), carnet_photo: UploadFile | None = File(None)):
+    """Carnet + selfie. Las imágenes se procesan en memoria y no se guardan."""
+    try:
+        seed = identity.verify(seed_id, qr_text=qr_text, liveness_frames=liveness_frames,
+                               selfie=await selfie.read() if selfie else None,
+                               carnet_photo=await carnet_photo.read() if carnet_photo else None)
+    except identity.VerificationError as exc:
+        _bad(exc)
+    return {"seed": seed, **scopemod.issue()}
+
+
+@app.post("/identity/scope")
+def new_scope():
+    try:
+        return scopemod.issue()
+    except scopemod.ScopeError as exc:
+        _bad(exc)
+
+
+# ── Escaneos ─────────────────────────────────────────────────
+@app.post("/scans")
+async def create_scan(body: ScanIn):
+    try:
+        sc = scopemod.parse(body.scope_token)
+    except scopemod.ScopeError as exc:
+        _bad(exc)
+    scan_id = orchestrator.create_scan(sc, body.scope_token)
+    t = asyncio.create_task(orchestrator.run_scan(scan_id, sc))
+    _tasks.add(t)
+    t.add_done_callback(_tasks.discard)
+    return {"scan_id": scan_id, "stream": f"/scans/{scan_id}/stream"}
+
+
+def _scan(scan_id: str) -> dict:
+    s = db.one("SELECT * FROM scans WHERE id=?", (scan_id,))
+    if not s:
+        raise HTTPException(404, "Escaneo no encontrado")
+    return s
+
+
+@app.get("/scans/{scan_id}/stream")
+async def stream(scan_id: str, request: Request):
+    """Hallazgos en vivo por Server-Sent Events."""
+    _scan(scan_id)
+    history, q = bus.subscribe(scan_id)
+
+    async def gen():
+        try:
+            for m in history:
+                yield f"event: {m['event']}\ndata: {json.dumps(m['data'], ensure_ascii=False)}\n\n"
+                if m["event"] in {"fin", "error"}:
+                    return
+            while not await request.is_disconnected():
+                try:
+                    m = await asyncio.wait_for(q.get(), timeout=15)
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+                    continue
+                yield f"event: {m['event']}\ndata: {json.dumps(m['data'], ensure_ascii=False)}\n\n"
+                if m["event"] in {"fin", "error"}:
+                    return
+        finally:
+            bus.unsubscribe(scan_id, q)
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+def _graph(scan_id: str):
+    s = _scan(scan_id)
+    sc = scopemod.parse(s["scope"]) if s["scope"] else None
+    return graphmod.build(sc.seeds if sc else [], orchestrator.findings_of(scan_id))
+
+
+@app.get("/scans/{scan_id}")
+def scan(scan_id: str):
+    s = _scan(scan_id)
+    s.pop("scope", None)
+    return {**s, "findings": orchestrator.findings_of(scan_id)}
+
+
+@app.get("/scans/{scan_id}/graph")
+def scan_graph(scan_id: str):
+    return graphmod.to_json(_graph(scan_id))
+
+
+@app.get("/scans/{scan_id}/risk")
+def scan_risk(scan_id: str):
+    return analyst.analyze(_graph(scan_id))
+
+
+# ── Eliminación ──────────────────────────────────────────────
+@app.get("/findings/{finding_id}/takedown")
+def preview_takedown(finding_id: str):
+    return takedown.draft(_finding(finding_id))
+
+
+@app.post("/findings/{finding_id}/takedown")
+def create_takedown(finding_id: str, body: TakedownIn):
+    return takedown.create(_finding(finding_id), body.to, body.send)
+
+
+def _finding(finding_id: str) -> dict:
+    r = db.one("SELECT data FROM findings WHERE id=?", (finding_id,))
+    if not r:
+        raise HTTPException(404, "Hallazgo no encontrado")
+    return json.loads(r["data"])
+
+
+@app.get("/takedowns")
+def takedowns():
+    return takedown.all_takedowns()
+
+
+# ── Bitácora ─────────────────────────────────────────────────
+@app.get("/audit")
+def audit_log():
+    return {"verificacion": audit.verify(), "entradas": audit.entries()}
+
+
+# ── Panel web ────────────────────────────────────────────────
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=WEB), name="static")

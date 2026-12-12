@@ -1,0 +1,23 @@
+Asunto: Solicitud de eliminación de datos personales (Ley 19.628, art. 12)
+
+Señores ${sitio}:
+
+Yo, ${nombre}${rut_linea}, en ejercicio del derecho que me confiere el artículo 12
+de la Ley N° 19.628 sobre Protección de la Vida Privada, solicito la ELIMINACIÓN
+de mis datos personales publicados en:
+
+  ${url}
+
+Datos afectados: ${datos}.
+
+No he consentido su tratamiento ni existe una fuente de acceso público que lo
+justifique en los términos de la ley. Conforme al artículo 16, les pido responder
+dentro de dos días hábiles. De lo contrario, me reservo el derecho de recurrir
+al juez de letras en lo civil (habeas data) y, desde la entrada en vigencia de
+la Ley N° 21.719, de reclamar ante la Agencia de Protección de Datos Personales.
+
+Para acreditar mi identidad, Rastro propio verificó: ${verificacion}.
+
+Atentamente,
+${nombre}
+${contacto}

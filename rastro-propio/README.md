@@ -1,0 +1,231 @@
+# Rastro propio
+
+Un agente que encuentra lo que internet sabe de ti y pide que lo borren.
+**Solo busca lo que pruebas que es tuyo**: cada dato de partida (correo, teléfono,
+usuario, RUT, nombre) se verifica antes de usarse, y todo queda en una bitácora firmada.
+
+Hackaconce 2026 · Track 01 · Privacidad y datos personales.
+
+---
+
+## Paso a paso (MacBook, macOS)
+
+Necesitas Python 3.11 o superior (`python3 --version`). Si no lo tienes: `brew install python@3.12`.
+
+**1. Clona el repo y entra a la carpeta**
+
+```bash
+git clone https://github.com/vndrescollao/cookies.git
+cd cookies/rastro-propio
+```
+
+**2. Crea el entorno e instala dependencias** (una sola vez, ~1 minuto)
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**3. Crea tu `.env` y pega la clave de Anthropic**
+
+```bash
+cp .env.example .env
+open -e .env
+```
+
+En la línea `ANTHROPIC_API_KEY=` pega tu clave, sin comillas ni espacios, y guarda:
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Es lo único obligatorio. `.env` está en `.gitignore`, así que no se sube a GitHub.
+No pegues la clave en el chat ni en el código.
+
+**4. Comprueba que la clave funciona**
+
+```bash
+python scripts/check_llm.py
+```
+
+Debe decir `✔ La clave funciona`. Si dice `inválida o revocada`, revisa que la copiaste completa.
+
+**5. Levanta la app**
+
+```bash
+uvicorn rastro.api.main:app --reload
+```
+
+Abre **http://localhost:8000**. (Atajo para los pasos 2 a 5: `./scripts/run.sh`.)
+La documentación interactiva de la API está en http://localhost:8000/docs.
+
+**6. La demo en el panel**
+
+1. **Prueba que eres tú:** agrega tu correo. En modo demo el código aparece en pantalla
+   (y en la terminal); escríbelo y pulsa *Verificar*. Agrega también tu usuario de GitHub
+   con *Código en bio de GitHub*: pega el código que te da en tu bio y verifica.
+2. **Herramientas:** la tabla muestra qué herramientas están listas y cuáles corren en demo.
+3. **Buscar mi rastro:** el grafo crece en vivo mientras los agentes trabajan, y al final
+   aparece el puntaje de exposición explicado por Claude.
+4. **Pedir eliminación:** en un hallazgo, *Pedir eliminación* muestra la solicitud legal
+   redactada (Ley 19.628). Puedes enviarla (sin `RESEND_API_KEY` el envío se simula).
+5. **Bitácora:** *Ver y verificar bitácora* recorre la cadena de hashes y dice si alguien la alteró.
+
+**7. Pruebas**
+
+```bash
+pytest -q
+```
+
+---
+
+## Qué es real y qué es demo
+
+Con `DEMO_MODE=true` (por defecto) nada se cae: lo que no tiene clave o programa instalado
+devuelve ejemplos marcados **[DEMO]**. Para volverlo real, agrega la variable en `.env`
+o instala el programa; la tabla de herramientas del panel cambia a «lista».
+
+| Pieza | Sin configurar | Para hacerlo real |
+|---|---|---|
+| Claude (resolución, análisis, redacción) | Reglas locales | `ANTHROPIC_API_KEY` |
+| Código por correo | Código en pantalla | `RESEND_API_KEY` |
+| Código por SMS | Código en pantalla | `TWILIO_*` |
+| OAuth GitHub / Google | Usa el código en la bio / el código por correo | `GITHUB_CLIENT_*` / `GOOGLE_CLIENT_*` |
+| Carnet + selfie | QR real; comparación facial simulada | `pip install face_recognition` |
+| ClaveÚnica | Simulada | Keycloak local (abajo) |
+| Buscador web | [DEMO] | `BRAVE_API_KEY` o `TAVILY_API_KEY` |
+| Gravatar, GitHub | **Real** (sin clave) | `GITHUB_TOKEN` sube el límite |
+| Holehe, Maigret, Sherlock, Ignorant, GHunt | [DEMO] | `pip install holehe maigret sherlock-project ignorant ghunt` |
+| theHarvester | [DEMO] | Instalar desde GitHub (solo sirve para dominios propios) |
+| Have I Been Pwned | [DEMO] | `HIBP_API_KEY` (de pago, ~4 USD/mes) |
+| Mercado Público | [DEMO] | `MERCADOPUBLICO_TICKET` (gratis) |
+| Poder Judicial, rutificadores | [DEMO] | Conector Playwright (fase siguiente) |
+
+Para la demo de hoy recomiendo: la clave de Anthropic, Brave o Tavily (gratis),
+`pip install holehe maigret` y tu propio correo y usuario de GitHub.
+
+---
+
+## Cómo funciona
+
+```
+Panel web ⇄ API FastAPI ⇄ Orquestador
+                           ├─ Agente web       → Brave/Tavily, theHarvester
+                           ├─ Agente social    → Gravatar, GitHub, Holehe, Ignorant, Maigret, Sherlock, GHunt
+                           ├─ Agente filtrac.  → Have I Been Pwned
+                           ├─ Agente Chile     → Mercado Público, PJUD, rutificadores
+                           ├─ Agente resolución→ Claude: ¿eres tú o un homónimo?
+                           ├─ Agente analista  → grafo NetworkX + puntaje + explicación
+                           └─ Agente eliminación→ plantillas legales + correo + plazos
+Datos: SQLite (semillas, escaneos, hallazgos, solicitudes, bitácora)
+```
+
+**Las dos reglas que blindan el sistema, en el código y no en el prompt:**
+
+1. **Alcance firmado.** Al verificar semillas se emite un token firmado (HMAC) con la lista
+   de semillas permitidas. Cada herramienta llama a `scope.require()` antes de consultar:
+   si el valor no está verificado, la consulta no se hace y queda registrada como bloqueada.
+   Así nadie puede usar Rastro para investigar a otra persona.
+2. **Bitácora encadenada.** Cada acción (semilla agregada, verificada, consulta, solicitud)
+   guarda el hash de la anterior y una firma. Si alguien borra o edita una línea, `/audit`
+   muestra dónde se rompió la cadena. Los códigos OTP y las caras nunca se guardan.
+
+**Verificación de identidad (opciones para hoy):**
+
+- Correo: código de 6 dígitos (Resend) o inicio de sesión con Google.
+- Teléfono: código por SMS (Twilio).
+- Usuario: inicio de sesión con GitHub, o el método de Keybase: pones un código en tu bio
+  o en un post y el sistema comprueba que apareció.
+- RUT: carnet + selfie. Se lee el QR del reverso del carnet (trae el RUN y el número de serie),
+  se valida el dígito verificador y se compara la selfie con la foto del carnet en memoria,
+  con una prueba de vida simple (varios cuadros mientras giras la cabeza). No se guarda la cara.
+- Nombre y RUT: ClaveÚnica. Usarla de verdad exige ser institución acreditada ante Gobierno
+  Digital, así que hoy se simula; con un Keycloak que la imita el flujo OIDC es el mismo.
+
+**Los agentes no se entrenan, se configuran:** cada uno tiene un prompt de sistema
+(`rastro/agents/*.py`), herramientas permitidas y una salida JSON con esquema fijo
+(salidas estructuradas de la API de Claude). Todo el uso del modelo pasa por `rastro/llm.py`.
+
+### Estructura
+
+```
+rastro-propio/
+  rastro/
+    identity/   semillas, verificadores (OTP, bio, carnet, OAuth/OIDC) y alcance firmado
+    tools/      set de herramientas OSINT con interfaz común (apis.py, clis.py, chile.py)
+    agents/     orquestador, recolectores, resolución, analista, eliminación, bus SSE
+    graph/      grafo de exposición y puntaje de riesgo
+    legal/      plantillas (Ley 19.628, desindexación Google) y plazos
+    audit/      bitácora con hash encadenado
+    api/        FastAPI (main.py) y OAuth/OIDC (oauth.py)
+    llm.py      cliente Claude (o OpenAI con LLM_PROVIDER=openai)
+  web/          panel (HTML + JS, grafo con vis-network)
+  scripts/      check_llm.py (prueba la clave), run.sh
+  tests/
+```
+
+### Endpoints
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| POST | `/identity/seeds` | Agrega una semilla y devuelve su desafío |
+| POST | `/identity/verify` | Valida código, bio o ClaveÚnica simulada; devuelve el alcance firmado |
+| POST | `/identity/verify/carnet` | Carnet (QR) + selfie con prueba de vida |
+| GET | `/identity/oauth/{github,google,claveunica}/start` | Inicio de sesión |
+| POST | `/scans` | Lanza un escaneo con el alcance |
+| GET | `/scans/{id}/stream` | Eventos en vivo (SSE) |
+| GET | `/scans/{id}/graph`, `/scans/{id}/risk` | Grafo y puntaje explicado |
+| GET / POST | `/findings/{id}/takedown` | Ve o envía la solicitud de eliminación |
+| GET | `/takedowns` | Estado y plazos |
+| GET | `/audit` | Bitácora y verificación de la cadena |
+| GET | `/tools` | Estado del set de herramientas |
+
+---
+
+## Configuración opcional
+
+**OAuth de GitHub:** en https://github.com/settings/developers crea una *OAuth App* con
+callback `http://localhost:8000/identity/oauth/github/callback` y copia el ID y el secreto
+a `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`.
+
+**OAuth de Google:** en Google Cloud Console, *APIs y servicios → Credenciales → ID de cliente
+OAuth (aplicación web)*, con URI de redirección `http://localhost:8000/identity/oauth/google/callback`.
+
+**ClaveÚnica simulada con Keycloak:**
+
+```bash
+docker run -p 8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
+  quay.io/keycloak/keycloak start-dev
+```
+
+En http://localhost:8080 crea un realm `claveunica`, un cliente `rastro` (con autenticación de
+cliente y redirección `http://localhost:8000/identity/oauth/claveunica/callback`) y un usuario
+con los atributos que entrega ClaveÚnica (`RolUnico` con `numero` y `DV`, y `name`), mapeados
+al *userinfo*. Luego:
+
+```
+CLAVEUNICA_ISSUER=http://localhost:8080/realms/claveunica
+CLAVEUNICA_CLIENT_ID=rastro
+CLAVEUNICA_CLIENT_SECRET=...
+```
+
+---
+
+## Límites y ética
+
+- Busca solo tus propios datos y respeta los términos de uso y límites de cada fuente.
+- Nunca se obtienen ni se muestran contraseñas filtradas: de HIBP solo se usan el nombre
+  de la filtración, su fecha y los tipos de datos expuestos.
+- Las plantillas legales son borradores para la demo y no reemplazan asesoría legal.
+  La Ley 21.719 (derecho de supresión, Agencia de Protección de Datos) rige desde el
+  15 de octubre de 2027; hoy aplica la Ley 19.628.
+- Las fuentes chilenas sin API (PJUD, rutificadores) no se consultaron hoy: pruébalas
+  temprano antes de prometerlas en el pitch.
+
+## Siguientes pasos
+
+- Conectores Playwright para PJUD, Diario Oficial y rutificadores.
+- Consultar la vigencia del carnet en el Registro Civil y una prueba de vida real.
+- Seguimiento automático de plazos y nueva búsqueda para verificar la eliminación.
+- ClaveÚnica real y reclamo ante la Agencia (desde oct-2027). Plan B2B para proteger ejecutivos.
