@@ -778,6 +778,105 @@
     for (const sp of spans) { out += esc(texto.slice(last, sp.s)) + `<mark class="${sp.a.sensible ? "s" : ""}">${esc(texto.slice(sp.s, sp.e))}</mark>`; last = sp.e; }
     return out + esc(texto.slice(last));
   }
+  /* ═══════════════════════ Antes de enviar: tokenizar archivos ═══════════════════════ */
+  // Reemplaza cada dato personal por un token estable ([RUT_1], [CORREO_2]…). El mismo valor
+  // recibe siempre el mismo token, así la IA puede razonar sobre él sin verlo. La tabla de
+  // tokens queda solo en este navegador (sessionStorage) y se descarga para revertir.
+  const TOK_PRE = { rut: "RUT", tarjeta: "TARJETA", cuenta: "CUENTA", direccion: "DIRECCION", nacimiento: "FECHA_NAC",
+    sindicato: "SINDICATO", prevision: "PREVISION", salud: "SALUD", terceros: "TERCERO", nombre: "NOMBRE", correo: "CORREO", telefono: "TELEFONO" };
+  const TOK_ETQ = { rut: "RUT", tarjeta: "Tarjeta", cuenta: "Cuenta bancaria", direccion: "Dirección", nacimiento: "Fecha de nacimiento",
+    sindicato: "Afiliación sindical", prevision: "Previsión", salud: "Salud", terceros: "Datos de terceros", nombre: "Nombre", correo: "Correo", telefono: "Teléfono" };
+  const SENS_TOK = new Set(["salud", "sindicato"]);
+  const RE_NOMBRE = /\b(?:[Nn]ombre(?: completo)?|[Pp]aciente|[Tt]rabajador[a]?|[Cc]liente|[Pp]rofesional tratante|[Ss]r\.?|[Ss]ra\.?|[Dd]r\.?|[Dd]ra\.?|[Dd]on|[Dd]oña)\s*:?\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+){1,3})/g;
+  function tokCat(cat, txt) { return cat === "contacto" ? (txt.includes("@") ? "correo" : "telefono") : cat; }
+  const Tok = {
+    mapa: new Map(), cuenta: {},
+    reset() { this.mapa = new Map(); this.cuenta = {}; },
+    de(cat, valor) {
+      const v = valor.trim(); if (!v) return valor;
+      const k = cat + "\u0000" + v.toLowerCase();
+      if (!this.mapa.has(k)) { this.cuenta[cat] = (this.cuenta[cat] || 0) + 1; this.mapa.set(k, { token: `[${TOK_PRE[cat]}_${this.cuenta[cat]}]`, cat, valor: v, veces: 0 }); }
+      const e = this.mapa.get(k); e.veces++; return e.token;
+    },
+    texto(t) {
+      const sp = spansOf(t).map(x => ({ ...x, cat: tokCat(x.cat, x.txt) }));
+      RE_NOMBRE.lastIndex = 0;
+      for (const m of t.matchAll(RE_NOMBRE)) { const i = m.index + m[0].lastIndexOf(m[1]); if (!sp.some(x => i < x.end && x.start < i + m[1].length)) sp.push({ cat: "nombre", start: i, end: i + m[1].length, txt: m[1] }); }
+      sp.sort((a, b) => a.start - b.start);
+      let out = "", last = 0;
+      for (const x of sp) { out += t.slice(last, x.start) + this.de(x.cat, x.txt); last = x.end; }
+      return out + t.slice(last);
+    },
+    tabla(rows) {
+      const [cab, ...datos] = rows;
+      const tipos = cab.map(c => { const k = colKind(String(c)); return k === "contacto" ? (/mail|correo/i.test(c) ? "correo" : "telefono") : k; });
+      return [cab, ...datos.map(r => r.map((celda, j) => {
+        const v = celda == null ? "" : String(celda), k = tipos[j];
+        if (!v.trim()) return v;
+        if (k && k !== "libre" && TOK_PRE[k]) return this.de(k, v);
+        return this.texto(v);
+      }))];
+    },
+    restaurar(t) {
+      const por = new Map([...this.mapa.values()].map(e => [e.token, e.valor]));
+      return t.replace(/\[[A-Z_]+_\d+\]/g, x => por.get(x) || x);
+    },
+  };
+  function csvDe(rows, sep) { const q = v => { const s = v == null ? "" : String(v); return /["\n;,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }; return rows.map(r => r.map(q).join(sep || ",")).join("\n"); }
+  async function tokenizar(file) {
+    const el = $("#tok-res");
+    let meta;
+    try { meta = await leerArchivo(file); }
+    catch (e) { el.innerHTML = `<p class="aviso">${esc(e.message)}</p>`; return; }
+    Tok.reset();
+    const base = file.name.replace(/\.[^.]+$/, "");
+    let salida, nombre, vista;
+    if (meta.tipo === "tabla") {
+      const rows = Tok.tabla(meta.rows);
+      salida = csvDe(rows, meta.sep); nombre = `${base}_tokenizado.csv`;
+      vista = rows.slice(0, 8).map(r => r.join(" · ")).join("\n") + (rows.length > 8 ? `\n… ${rows.length - 8} filas más` : "");
+    } else {
+      salida = Tok.texto(meta.text); nombre = `${base}_tokenizado.${meta.formato}`;
+      vista = salida;
+    }
+    const tabla = [...Tok.mapa.values()];
+    try { sessionStorage.setItem("argus.tokens", JSON.stringify(tabla.map(({ token, cat, valor }) => ({ token, cat, valor })))); } catch { }
+    const por = {}; tabla.forEach(e => (por[e.cat] = por[e.cat] || []).push(e));
+    const orden = ["salud", "sindicato", "rut", "nombre", "tarjeta", "cuenta", "correo", "telefono", "direccion", "nacimiento", "prevision", "terceros"];
+    const cats = orden.filter(c => por[c]);
+    if (!tabla.length) {
+      el.innerHTML = `<div class="ok-card card"><h3>No encontramos datos personales</h3><p>Igual revisa nombres propios o detalles que te identifiquen por contexto: pégalos arriba, en «Revisa un mensaje».</p></div>`;
+      return;
+    }
+    const fArch = blobFile(nombre, salida, meta.tipo === "tabla" ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8");
+    const fTabla = blobFile(`${base}_tabla_de_tokens.csv`, csvDe([["token", "tipo", "valor_original"], ...tabla.map(e => [e.token, TOK_ETQ[e.cat], e.valor])]), "text/csv;charset=utf-8");
+    const total = tabla.reduce((a, e) => a + e.veces, 0);
+    const resaltar = t => esc(t).replace(/\[([A-Z_]+)_(\d+)\]/g, (m, p) => `<mark class="${p === "SALUD" || p === "SINDICATO" ? "s" : ""}">${m}</mark>`);
+    el.innerHTML = `
+      <div class="tok-sum"><b>${total} ${total === 1 ? "dato reemplazado" : "datos reemplazados"}</b><span class="mut">${tabla.length} ${tabla.length === 1 ? "valor distinto" : "valores distintos"} en «${esc(file.name)}»</span></div>
+      <ul class="tok-cats">${cats.map(c => `<li><span>${esc(TOK_ETQ[c])}${SENS_TOK.has(c) ? ' <span class="chip sens">Sensible</span>' : ""}</span><span class="mono mut">${por[c].length === 1 ? por[c][0].token : `${por[c][0].token} … ${por[c][por[c].length - 1].token}`}</span></li>`).join("")}</ul>
+      <div class="tok-grid">
+        <div class="stack" style="gap:var(--sp2)"><h3>Así lo verá la IA</h3><pre class="doc tok-vista">${resaltar(vista)}</pre>
+          <div class="row"><a class="btn pri" href="${fArch.url}" download="${esc(fArch.nombre)}">Descargar archivo tokenizado</a><button class="btn" id="tok-copiar">Copiar texto</button></div></div>
+        <div class="stack" style="gap:var(--sp2)"><h3>Tabla de tokens</h3>
+          <div class="tok-tabla"><table><thead><tr><th>Token</th><th>Tipo</th><th>Valor original</th></tr></thead><tbody>${tabla.map(e => `<tr><td class="mono">${e.token}</td><td>${esc(TOK_ETQ[e.cat])}</td><td>${esc(e.valor)}</td></tr>`).join("")}</tbody></table></div>
+          <p class="mut">Guárdala y no la envíes: es lo único que une los tokens con las personas. Queda en este navegador hasta que cierres la pestaña.</p>
+          <div class="row"><a class="btn" href="${fTabla.url}" download="${esc(fTabla.nombre)}">Descargar tabla de tokens</a></div></div>
+      </div>
+      <details class="card plain"><summary>Recuperar los datos en la respuesta de la IA</summary>
+        <div class="stack" style="margin-top:var(--sp3)"><label class="lbl" for="tok-resp">Pega la respuesta</label><textarea id="tok-resp" placeholder="Por ejemplo: Escríbele a [CORREO_1] para confirmar la hora de [NOMBRE_1]."></textarea>
+        <div class="row"><button class="btn pri" id="tok-rest">Restaurar datos</button></div><pre class="doc hide" id="tok-out"></pre></div></details>`;
+    $("#tok-copiar").onclick = async () => { try { await navigator.clipboard.writeText(salida); $("#tok-copiar").textContent = "Copiado"; } catch { $("#tok-copiar").textContent = "No se pudo copiar"; } };
+    $("#tok-rest").onclick = () => { const o = $("#tok-out"); o.textContent = Tok.restaurar($("#tok-resp").value); o.classList.remove("hide"); };
+    el.scrollIntoView({ block: "nearest" });
+  }
+  function tokUI() {
+    const nombres = { ficha: "Ficha clínica", contrato: "Contrato", clinica_csv: "Planilla de clínica" };
+    $("#tok-ejemplos").innerHTML = ["ficha", "contrato", "clinica_csv"].filter(id => D.ejemplos.some(e => e.id === id)).map(id => `<button class="btn sm" data-tok-ej="${id}">${nombres[id]}</button>`).join("");
+    $$("[data-tok-ej]").forEach(b => b.onclick = () => tokenizar(fileFromEjemplo(b.dataset.tokEj)));
+    $("#tok-file").onchange = e => { const f = e.target.files[0]; if (f) tokenizar(f); e.target.value = ""; };
+    $("#tok-msg").onclick = () => { const t = $("#pre-texto").value.trim(); if (!t) { $("#pre-texto").focus(); return; } tokenizar(new File([t], "mensaje.txt", { type: "text/plain" })); };
+  }
   const TIPO = { ocupacion: "Ocupación", lugar_trabajo: "Lugar de trabajo", comuna: "Comuna", edad: "Edad", salud: "Salud", origen: "Origen", familia: "Familia", rutina: "Rutina", otro: "Otro", implicito: "Deducido" };
   const kTxt = k => k < 1.5 ? "Solo tú" : k < 10 ? `${Math.round(k)} personas` : `${fmt(Math.round(k))} personas`;
   const kFrase = k => k < 1.5 ? "calzas con todo lo que escribiste, y casi nadie más en Chile." : "en Chile calzan con todo lo que escribiste.";
@@ -1096,7 +1195,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
   }
 
   async function init() {
-    renderEjemplos(); renderPreEjemplos(); subida(); chatUI(); Diag.pintar();
+    renderEjemplos(); renderPreEjemplos(); tokUI(); subida(); chatUI(); Diag.pintar();
     const on = await API.probe();
     const m = $("#modo");
     m.dataset.api = on ? "on" : "off";
