@@ -8,7 +8,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
-load_dotenv(ROOT / ".env")
+# override=True: el .env gana sobre variables ya exportadas en la sesión (por ejemplo, una app de
+# escritorio que exporta ANTHROPIC_BASE_URL). Si no hay .env, se usan las del entorno.
+load_dotenv(ROOT / ".env", override=True)
 
 
 def _bool(name: str, default: bool) -> bool:
