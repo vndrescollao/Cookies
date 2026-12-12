@@ -119,3 +119,20 @@
 .landing{font:400 17px/28px var(--f);-webkit-font-smoothing:antialiased}
 .landing .tag{border:0}
 .landing a{color:inherit}
+
+/* ═══ Portada: «el ojo que vigila» (vigia.js). Conversación falsa que se difumina hacia el ojo; datos que siguen el cursor. ═══ */
+.ojo-vivo.guiado .pupila{animation:none}
+.landing .vig{position:relative;border:1px solid var(--line);border-radius:var(--rf);background:var(--surf);height:540px;overflow:hidden;touch-action:pan-y}
+.landing .vig-ojo{position:absolute;left:50%;top:5%;width:118px;height:auto;margin-left:-59px;color:var(--ink);z-index:1}
+.landing .vig-dato{position:absolute;z-index:2;white-space:nowrap;border:1px solid var(--line2);background:var(--bg);border-radius:var(--r);padding:var(--sp1) var(--sp3);font:400 13px/20px var(--fm);color:var(--ink);cursor:pointer;will-change:transform}
+.landing .vig-dato:hover{border-color:var(--ink)}
+.landing .vig-dato[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.landing .vig-chat{position:absolute;left:50%;transform:translateX(-50%);width:min(360px,88%);top:22%;bottom:var(--sp4);display:flex;flex-direction:column;justify-content:flex-end;gap:var(--sp2);overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 12%,rgba(0,0,0,.2) 34%,#000 68%);mask-image:linear-gradient(to bottom,transparent 0,transparent 12%,rgba(0,0,0,.2) 34%,#000 68%)}
+.landing .vig-b{flex:none;max-width:86%;padding:var(--sp2) var(--sp3);border-radius:var(--rf);font-size:14px;line-height:21px;background:var(--bubble-in);border:1px solid var(--line)}
+.landing .vig-b.out{align-self:flex-end;background:var(--bubble-out);border-color:var(--pri-soft)}
+.landing .vig-arch{font:400 13px/20px var(--fm)}
+.landing .vig-esc{flex:none;font-size:13px;line-height:20px;color:var(--mut)}
+@media (max-width:600px){.landing .vig{height:500px}.landing .vig-dato{font-size:12px}.landing .vig-extra{display:none}}
+.landing .vig-esc .puntos::after{animation:puntos 1.2s steps(1,end) infinite}
+@media (prefers-reduced-motion:reduce){.landing .vig-esc .puntos::after{animation:none;content:"…"}}
