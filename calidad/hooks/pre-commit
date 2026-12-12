@@ -1,0 +1,8 @@
+#!/bin/sh
+# Hook de Argus. Se instala una vez con: git config core.hooksPath calidad/hooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+PY=python3
+command -v "$PY" >/dev/null 2>&1 || PY=python
+[ -x argus/.venv/bin/python ] && PY=argus/.venv/bin/python
+[ -x .venv/bin/python ] && PY=.venv/bin/python
+exec "$PY" calidad/verificar.py --rapido
