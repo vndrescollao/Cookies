@@ -16,6 +16,7 @@ def tmp_db(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "LLM_PROVIDER", "anthropic")
     monkeypatch.setattr(config, "LOCAL_LLM_MODEL", "")
     monkeypatch.setattr(config, "LLM_SOLO_LOCAL", False)
+    monkeypatch.setattr(config, "ANTHROPIC_ZDR", False)
     monkeypatch.setattr(config, "RESEND_API_KEY", "")
     for k in ("BRAVE_API_KEY", "TAVILY_API_KEY", "HIBP_API_KEY", "MERCADOPUBLICO_TICKET"):
         monkeypatch.setattr(config, k, "")

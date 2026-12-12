@@ -115,7 +115,7 @@ comportamiento sin editar al llamador; solo existe de verdad cuando hay al menos
 
 | Módulo | Interfaz | Qué esconde |
 |---|---|---|
-| `llm` | `ask_json(system, user, schema, role=…) -> dict \| None`, `available(role)`, `describe(role)`, `policy()` | Ruteo por rol (los sensibles solo al modelo local), proveedor (Anthropic, OpenAI o local compatible con OpenAI), esfuerzo, respaldo del servidor, validación de la salida contra el esquema, reintento, rechazos (ADR 0012). **Costura real**: tres adaptadores. |
+| `llm` | `ask_json(system, user, schema, role=…) -> dict \| None`, `available(role)`, `describe(role)`, `policy()` | Ruteo por rol con dos niveles de modelo (fuerte: Opus 5.5 para resolución, análisis, derechos e inferencia; rápido: Sonnet 5.5 para cartas, clasificar columnas y prueba; ambos con esfuerzo medio, cambiables con `ARGUS_MODELO_<ROL>` y `ARGUS_ESFUERZO_<ROL>`). Los sensibles van al modelo local o, sin él, a Anthropic con ZDR declarada; ADR 0014), proveedor (Anthropic, OpenAI o local compatible con OpenAI), esfuerzo, respaldo del servidor, validación de la salida contra el esquema, reintento, rechazos (ADR 0012). **Costura real**: tres adaptadores. |
 | `audit` | `log(actor, action, **detalle)`, `entries()`, `verify()` | Cadena de hashes, firma, orden, detección del punto de quiebre. |
 | `attest` | `sign(payload) -> str`, `verify(payload, firma) -> bool`, `public_pem()` | Ed25519, forma canónica, versión, ubicación de claves (ADR 0006). |
 | `chile` | `valid_rut`, `rut_dv`, `normalize_rut`, `luhn_ok` | Módulo 11 y Luhn. |
@@ -145,6 +145,15 @@ comportamiento sin editar al llamador; solo existe de verdad cuando hay al menos
 | `remediation` | `propose`, `rehearse`, `apply`, `revert`, `get`, `list_actions` | Ver [sección 8](#8-remediación-en-detalle). Es el módulo más profundo del sistema: cuatro verbos esconden estados, motores, bloqueo, huellas, cifrado y conflictos. |
 | `rights` | `receive(payload, firma, origen)`, `resolve(id, conexión)`, `close(id)` | Verificación de Atestación, búsqueda del Titular por RUT y correo, elección entre anular y suprimir (ADR 0008), carta de respuesta, plazos. |
 | `service` | `add(name, type, target, write_env)`, `discover(id)`, `public(c)` | Registro de Conexiones y regeneración del plan de Acciones tras cada descubrimiento. |
+| `archivos` | `store_upload`, `summary`, `steps`, `correct`, `documentation` | Archivo corregido sobre una copia en cinco formatos (CSV, Excel, SQLite, Word, PDF), Detalle de cambios sin datos completos, borrador del registro de tratamientos (ADR 0016). |
+| `ejemplos` | `catalog()`, `build(id)` | Cinco archivos sintéticos para la demo. |
+
+### 4.3b Canales (`argus/canales`)
+
+| Módulo | Interfaz | Qué esconde |
+|---|---|---|
+| `chat` | `handle(sesión, texto, botón)`, `handle_file(sesión, nombre, bytes)` → `{sesion, mensajes}` | Flujo fijo por botones, palabras clave, Sesiones en memoria sin texto guardado (ADR 0015). |
+| `whatsapp` | `verify_subscription`, `check_signature`, `process(payload)` | Firma de Meta, reintentos, límites de botones y listas, HMAC del número, envío real o simulado. |
 
 ### 4.4 La costura entre módulos
 
@@ -430,6 +439,10 @@ VIH» (k ≈ 150): conserva la pregunta y deja la salud intacta.
 | `LLM_PROVIDER` | Proveedor de los roles no sensibles: `anthropic`, `openai` o `local` | No (`anthropic`) |
 | `LOCAL_LLM_URL`, `LOCAL_LLM_MODEL` | Modelo local compatible con OpenAI (LM Studio: `http://localhost:1234/v1`) | Para los roles sensibles; sin él usan reglas |
 | `ARGUS_LLM_SOLO_LOCAL` | Todos los roles al modelo local | No (`false`) |
+| `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_RAPIDO` | Modelo fuerte y rápido (`claude-opus-5-5`, `claude-sonnet-5-5`) | No |
+| `ARGUS_MODELO_<ROL>`, `ARGUS_ESFUERZO_<ROL>` | Modelo o esfuerzo de un rol puntual | No |
+| `ARGUS_ANTHROPIC_ZDR` | La organización declara retención cero con Anthropic (ADR 0014) | No (`false`) |
+| `WHATSAPP_*` | Verificación, firma y envío del Bot por WhatsApp (ADR 0015) | No (sin ellas, envío simulado) |
 | `ARGUS_FUENTES` | `simuladas` (perfiles ficticios, sin red) o `reales` | No (sigue a `DEMO_MODE`) |
 | `ARGUS_PERFILES_DIR` | Carpeta con los perfiles ficticios de la organización | No |
 | `ARGUS_PREENVIO_K` | Tamaño mínimo de grupo aceptable en Antes de enviar | No (50) |
@@ -453,7 +466,7 @@ VIH» (k ≈ 150): conserva la pregunta y deja la salud intacta.
 
 ## 12. Qué está probado y qué no
 
-`pytest` corre 58 pruebas. Con `ARGUS_TEST_PG_URL` apuntando a un Postgres, las de remediación corren
+`pytest` corre 81 pruebas. Con `ARGUS_TEST_PG_URL` apuntando a un Postgres, las de remediación corren
 también contra él.
 
 | Afirmación | Prueba | Estado |
@@ -483,6 +496,15 @@ también contra él.
 | Antes de enviar detecta comuna, ocupación, sexo, edad y salud | `test_detects_context_attributes_without_name_or_rut` | medido |
 | La reescritura alcanza k y es la de menor costo | `test_minimal_rewrite_reaches_target_and_keeps_the_question`, `test_rewrite_is_minimal_cost` | medido |
 | El mensaje no queda en la bitácora | `test_text_is_never_written_to_the_audit_log` | medido |
+| Sin modelo local, un rol sensible va a Anthropic solo con ZDR declarada, nunca a otro proveedor | `test_sensitive_roles_go_to_anthropic_only_with_declared_zdr`, `test_local_model_wins_over_zdr_and_solo_local_wins_over_everything` | medido |
+| Cada rol usa su modelo (Opus o Sonnet) y esfuerzo, cambiables por rol | `test_each_role_gets_its_model_and_effort` | medido (cliente simulado) |
+| Cada formato se corrige sobre una copia y el original no cambia | `test_each_example_is_analyzed_and_corrected_on_a_copy` | medido (5 formatos) |
+| El Detalle de cambios no muestra RUT ni tarjetas completas | idem | medido |
+| Las descargas no salen de su carpeta | `test_download_refuses_traversal_and_unknown` | medido |
+| El Bot recorre ejemplo → pasos → archivo corregido → documentación | `test_menu_example_steps_correct_and_documents` | medido |
+| «Revisar un mensaje» no guarda el texto ni lo escribe en la bitácora | `test_review_mode_analyzes_and_never_stores_the_text` | medido |
+| El webhook rechaza firmas inválidas y sin secreto solo acepta en demo | `test_whatsapp_signature_is_required_when_secret_is_set`, `test_whatsapp_without_secret_only_in_demo` | medido |
+| Envío real por la Graph API de WhatsApp | — | **no medido** (no hay número de WhatsApp Business en la demo) |
 | LM Studio real con un modelo de 9B | — | **no medido** aquí (no hay LM Studio en la nube); se prueba con `scripts/check_llm.py` en el Mac |
 | Calidad de las fracciones de población | — | **aproximadas** (Censo 2017, ENS 2016-2017, ENE); falta validar con series oficiales |
 | Base sombra de MySQL | — | **no medido** |
@@ -524,6 +546,8 @@ En forma de cortes verticales: cada uno atraviesa todas las capas y se puede dem
 | 11 | Extensión de navegador «Antes de enviar» | Al escribir en un chatbot, la extensión llama a la API local y muestra k antes de que la persona presione Enviar | — |
 | 12 | Fracciones oficiales y Censo 2024 | Las tablas de población y prevalencia citan su serie oficial y año; una prueba falla si falta la fuente | — |
 | 13 | Medir el modelo local | Con 30 mensajes ficticios etiquetados, la inferencia local encuentra al menos 80 % de los atributos implícitos | — |
+| 14 | Sesiones del Bot en la base | Reiniciar el servidor no pierde la conversación de WhatsApp; dos procesos atienden la misma Sesión | — |
+| 15 | Número de WhatsApp Business de prueba | Un mensaje real desde un teléfono recorre el flujo y recibe el Archivo corregido | 14 |
 | 10 | ClaveÚnica real | Un Titular verifica su RUT con ClaveÚnica productiva | convenio con el Estado |
 
 ## 15. Índice de decisiones
@@ -543,3 +567,6 @@ En forma de cortes verticales: cada uno atraviesa todas las capas y se puede dem
 | [0011](docs/adr/0011-fuentes-simuladas-como-adaptador.md) | Fuentes simuladas como adaptador de primera clase, con Perfiles ficticios |
 | [0012](docs/adr/0012-modelo-local-y-ruteo-por-rol.md) | Modelo local y ruteo por rol: lo sensible no sale del equipo |
 | [0013](docs/adr/0013-antes-de-enviar.md) | Antes de enviar: anonimato estimado y reescritura mínima |
+| [0014](docs/adr/0014-datos-sensibles-solo-local-o-zdr.md) | Datos sensibles: modelo local o nube con retención cero declarada |
+| [0015](docs/adr/0015-bot-con-motor-unico-y-adaptadores.md) | Bot: un motor de chat determinista y un adaptador por canal |
+| [0016](docs/adr/0016-archivo-corregido-sobre-copia.md) | Archivo corregido: siempre sobre una copia, con el detalle de cada cambio |

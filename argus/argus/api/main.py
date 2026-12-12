@@ -18,6 +18,7 @@ from argus.personas import graph as graphmod
 from argus.personas.agents import analyst, bus, orchestrator, takedown
 from argus.personas.identity import scope as scopemod
 from argus.personas.tools import status as tools_status
+from . import canales as canales_api
 from . import empresas as empresas_api
 from . import oauth
 from . import preenvio as preenvio_api
@@ -42,6 +43,7 @@ app = FastAPI(title="Argus", version="0.1.0", lifespan=lifespan,
 app.include_router(oauth.router)
 app.include_router(empresas_api.router)
 app.include_router(preenvio_api.router)
+app.include_router(canales_api.router)
 _tasks: set[asyncio.Task] = set()
 
 

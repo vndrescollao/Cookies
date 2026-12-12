@@ -281,6 +281,14 @@ El detalle de cada módulo, los agentes, dónde corren y qué está probado est�
 | POST | `/empresas/actions/{id}/rehearse` | Ensaya la acción (la base no cambia) |
 | POST | `/empresas/actions/{id}/apply` | Aplica con `{"aprobado_por": "…"}` y guarda el deshacer cifrado |
 | POST | `/empresas/actions/{id}/revert` | Deshace fila por fila e informa conflictos |
+| GET / POST | `/empresas/ejemplos`, `/empresas/ejemplos/{id}` | Ejemplos sintéticos (clinica, tienda, kine, ficha, contrato): lista y carga |
+| POST | `/empresas/subir` | Sube un archivo (`archivo`: csv, xlsx, db, docx o pdf) y devuelve puntaje, hallazgos y resumen |
+| GET | `/empresas/connections/{id}/resumen`, `/correcciones` | Resumen para no técnicos y pasos para el equipo |
+| POST | `/empresas/connections/{id}/corregir` | Archivo corregido (sobre una copia) y detalle de cambios |
+| GET | `/empresas/connections/{id}/documentacion` | Borrador del registro de tratamientos (.md y .docx) |
+| GET | `/empresas/descargas/{token}/{nombre}` | Descarga de lo generado |
+| POST | `/chat`, `/chat/adjunto` | Bot: `{sesion?, texto?, boton?}` o multipart `archivo` → `{sesion, mensajes}` |
+| GET / POST | `/whatsapp/webhook` | WhatsApp Business: verificación y mensajes (firma `X-Hub-Signature-256`) |
 | GET | `/.well-known/argus-attestation-key` | Clave pública con que Personas firma las solicitudes |
 | GET / POST | `/empresas/rights` | Bandeja de solicitudes de derechos |
 | POST | `/empresas/rights/{id}/resolve`, `/close` | El agente la resuelve; marcar respondida |

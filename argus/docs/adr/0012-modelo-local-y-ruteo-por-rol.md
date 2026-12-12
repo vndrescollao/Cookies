@@ -1,7 +1,8 @@
 # 0012 · Modelo local y ruteo por rol: lo sensible no sale del equipo
 
 **Estado:** aceptada (2026-12-12). Reemplaza en parte a la 0007 (el descubrimiento con modelo
-ya no va a la nube).
+ya no va a la nube). Enmendada por la 0014: sin modelo local, un rol sensible puede ir a
+Anthropic si la organización declaró retención cero.
 
 ## Contexto
 Algunos agentes procesan datos que no deberían salir de la máquina: muestras de la base de una

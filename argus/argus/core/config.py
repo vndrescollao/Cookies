@@ -23,7 +23,10 @@ def env(name: str, default: str = "") -> str:
 
 
 LLM_PROVIDER = env("LLM_PROVIDER", "anthropic").lower()
+# Dos niveles: «fuerte» para resolver identidad, analizar y derechos; «rápido» para lo rutinario.
+# Cada rol se puede cambiar con ARGUS_MODELO_<ROL> y ARGUS_ESFUERZO_<ROL> (ver core/llm.py).
 ANTHROPIC_MODEL = env("ANTHROPIC_MODEL", "claude-opus-5-5")
+ANTHROPIC_MODEL_RAPIDO = env("ANTHROPIC_MODEL_RAPIDO", "claude-sonnet-5-5")
 LLM_EFFORT = env("LLM_EFFORT", "medium")
 LLM_FALLBACKS = _bool("LLM_FALLBACKS", True)
 OPENAI_MODEL = env("OPENAI_MODEL")
@@ -34,6 +37,8 @@ LOCAL_LLM_URL = env("LOCAL_LLM_URL", "http://localhost:1234/v1")
 LOCAL_LLM_MODEL = env("LOCAL_LLM_MODEL")
 LOCAL_LLM_API_KEY = env("LOCAL_LLM_API_KEY")
 LLM_SOLO_LOCAL = _bool("ARGUS_LLM_SOLO_LOCAL", False)
+# Datos sensibles a la nube solo con retención cero (ZDR) declarada en el contrato con Anthropic. ADR 0014.
+ANTHROPIC_ZDR = _bool("ARGUS_ANTHROPIC_ZDR", False)
 # Antes de enviar: tamaño mínimo del grupo (k) que se considera aceptable (ADR 0013)
 PREENVIO_K = float(env("ARGUS_PREENVIO_K", "50") or 50)
 
@@ -75,3 +80,10 @@ CLAVEUNICA_CLIENT_SECRET = env("CLAVEUNICA_CLIENT_SECRET")
 
 # Días que se guarda el deshacer cifrado de una remediación
 UNDO_RETENTION_DAYS = int(env("ARGUS_UNDO_RETENTION_DAYS", "30") or 30)
+
+# WhatsApp Business Platform (ADR 0015). Sin token ni número, el envío queda simulado.
+WHATSAPP_VERIFY_TOKEN = env("WHATSAPP_VERIFY_TOKEN")
+WHATSAPP_APP_SECRET = env("WHATSAPP_APP_SECRET")
+WHATSAPP_TOKEN = env("WHATSAPP_TOKEN")
+WHATSAPP_PHONE_ID = env("WHATSAPP_PHONE_ID")
+WHATSAPP_GRAPH_VERSION = env("WHATSAPP_GRAPH_VERSION", "v23.0")

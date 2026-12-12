@@ -10,9 +10,10 @@ Interfaz:
 Cada agente declara su ROL. El rol decide a qué proveedor puede ir:
 
   * roles «sensibles» (datos de terceros o categorías especiales: descubrimiento
-    en la base de una PYME, derechos, inferencia antes de enviar) van SOLO al
-    modelo local. Si no hay modelo local, devuelven None y el agente usa sus
-    reglas: un dato sensible nunca cae a la nube por descuido;
+    en la base de una PYME, derechos, inferencia antes de enviar) van al modelo
+    local o, si no hay, a Anthropic SOLO cuando la organización declaró retención
+    cero (ARGUS_ANTHROPIC_ZDR=true, ADR 0014). Si no hay ninguno, devuelven None y
+    el agente usa sus reglas: un dato sensible nunca cae a la nube por descuido;
   * el resto va a LLM_PROVIDER (anthropic por defecto; openai o local también).
   * ARGUS_LLM_SOLO_LOCAL=true manda TODOS los roles al modelo local.
 
@@ -49,16 +50,17 @@ class Role:
     name: str
     sensitive: bool
     why: str
+    tier: str = "fuerte"  # «fuerte» (Opus) o «rapido» (Sonnet); se puede cambiar por rol en .env
 
 
 ROLES: dict[str, Role] = {r.name: r for r in (
-    Role("resolucion", False, "Datos del propio Titular, a su pedido"),
+    Role("resolucion", False, "Datos del propio Titular, a su pedido"),  # decide si dos rastros son la misma persona
     Role("analista", False, "Resumen del riesgo del propio Titular"),
-    Role("eliminacion", False, "Redacción de la solicitud del propio Titular"),
-    Role("descubrimiento", True, "Muestras de la base de la PYME: datos de terceros"),
+    Role("eliminacion", False, "Redacción de la solicitud del propio Titular", "rapido"),  # carta con plantilla
+    Role("descubrimiento", True, "Muestras de la base de la PYME: datos de terceros", "rapido"),  # clasificar columnas
     Role("derechos", True, "Solicitud de un tercero dirigida a la PYME"),
     Role("inferencia", True, "Mensaje que el Titular aún no envía; puede tener salud u origen"),
-    Role("prueba", False, "Verificación de la configuración"),
+    Role("prueba", False, "Verificación de la configuración", "rapido"),
 )}
 
 CLOUD = {"anthropic", "openai"}
@@ -84,32 +86,59 @@ def _configured(provider: str) -> bool:
 def route(role: str) -> str | None:
     """Proveedor que atiende un rol, o None si ninguno puede (el agente usa sus reglas)."""
     r = _role(role)
-    if r.sensitive or config.LLM_SOLO_LOCAL:
+    if config.LLM_SOLO_LOCAL:
         return "local" if _configured("local") else None
+    if r.sensitive:
+        if _configured("local"):
+            return "local"
+        return "anthropic" if zdr() else None
     provider = config.LLM_PROVIDER
     return provider if _configured(provider) else None
+
+
+def zdr() -> bool:
+    """¿Puede un rol sensible ir a la nube? Solo a Anthropic, con ZDR declarada y clave puesta (ADR 0014)."""
+    return config.ANTHROPIC_ZDR and _configured("anthropic")
 
 
 def available(role: str) -> bool:
     return route(role) is not None
 
 
-def _model(provider: str) -> str:
-    return {"anthropic": config.ANTHROPIC_MODEL, "openai": config.OPENAI_MODEL,
-            "local": config.LOCAL_LLM_MODEL}.get(provider, "")
+def _model(provider: str, role: str | None = None) -> str:
+    if provider == "anthropic":
+        return anthropic_model(role)
+    return {"openai": config.OPENAI_MODEL, "local": config.LOCAL_LLM_MODEL}.get(provider, "")
+
+
+def anthropic_model(role: str | None = None) -> str:
+    """Modelo de Anthropic para un rol: ARGUS_MODELO_<ROL>, si no el de su nivel (fuerte o rápido)."""
+    if role is None:
+        return config.ANTHROPIC_MODEL
+    r = _role(role)
+    override = config.env(f"ARGUS_MODELO_{r.name.upper()}")
+    return override or (config.ANTHROPIC_MODEL_RAPIDO if r.tier == "rapido" else config.ANTHROPIC_MODEL)
+
+
+def effort(role: str | None = None) -> str:
+    """Esfuerzo para un rol: ARGUS_ESFUERZO_<ROL>, si no LLM_EFFORT (medio)."""
+    return (config.env(f"ARGUS_ESFUERZO_{role.upper()}") if role else "") or config.LLM_EFFORT
 
 
 def describe(role: str | None = None) -> str:
     if role is None:
         return f"{config.LLM_PROVIDER}:{_model(config.LLM_PROVIDER) or '(sin modelo)'}"
     p = route(role)
-    return f"{p}:{_model(p)}" if p else "sin modelo (reglas)"
+    return f"{p}:{_model(p, role)}" if p else "sin modelo (reglas)"
 
 
 def policy() -> list[dict]:
     """Qué proveedor atiende cada rol, para el panel y la bitácora."""
     return [{"rol": r.name, "sensible": r.sensitive, "motivo": r.why, "proveedor": route(r.name),
-             "local_obligatorio": r.sensitive or config.LLM_SOLO_LOCAL} for r in ROLES.values()]
+             "modelo": _model(route(r.name), r.name) if route(r.name) else None,
+             "esfuerzo": effort(r.name) if route(r.name) == "anthropic" else None,
+             "local_obligatorio": config.LLM_SOLO_LOCAL or (r.sensitive and not config.ANTHROPIC_ZDR),
+             "zdr": r.sensitive and route(r.name) == "anthropic"} for r in ROLES.values()]
 
 
 # ── Validación mínima de la salida (los modelos locales a veces se desvían) ──
@@ -164,17 +193,18 @@ def _anthropic():
     return _anthropic_client
 
 
-def _anthropic_json(system: str, user: str, schema: dict[str, Any], max_tokens: int) -> dict:
+def _anthropic_json(system: str, user: str, schema: dict[str, Any], max_tokens: int,
+                    role: str | None = None) -> dict:
     import anthropic
 
     client = _anthropic()
     kwargs: dict[str, Any] = dict(
-        model=config.ANTHROPIC_MODEL,
+        model=anthropic_model(role),
         max_tokens=max_tokens,
         system=system,
         messages=[{"role": "user", "content": user}],
         output_config={
-            "effort": config.LLM_EFFORT,
+            "effort": effort(role),
             "format": {"type": "json_schema", "schema": schema},
         },
     )
@@ -241,12 +271,12 @@ def _chat_json(base_url: str, api_key: str, model: str, system: str, user: str, 
 _transport: httpx.BaseTransport | None = None  # las pruebas inyectan un servidor falso aquí
 
 
-def _local_json(system: str, user: str, schema: dict, max_tokens: int) -> dict:
+def _local_json(system: str, user: str, schema: dict, max_tokens: int, role: str | None = None) -> dict:
     return _chat_json(config.LOCAL_LLM_URL, config.LOCAL_LLM_API_KEY, config.LOCAL_LLM_MODEL, system, user,
                       schema, max_tokens, TIMEOUT_LOCAL_S, _transport)
 
 
-def _openai_json(system: str, user: str, schema: dict, max_tokens: int) -> dict:
+def _openai_json(system: str, user: str, schema: dict, max_tokens: int, role: str | None = None) -> dict:
     return _chat_json("https://api.openai.com/v1", os.getenv("OPENAI_API_KEY", ""), config.OPENAI_MODEL,
                       system, user, schema, max_tokens, TIMEOUT_CLOUD_S, _transport)
 
@@ -259,9 +289,9 @@ def ask_json(system: str, user: str, schema: dict[str, Any], *, role: str, max_t
     provider = route(role)
     if provider is None:
         return None
-    if _role(role).sensitive and provider in CLOUD:  # defensa en profundidad: no debería ocurrir
-        raise LLMError(f"El rol {role} es sensible y no puede ir a {provider}")
-    return _ADAPTERS[provider](system, user, schema, max_tokens)
+    if _role(role).sensitive and provider in CLOUD and not (provider == "anthropic" and zdr()):
+        raise LLMError(f"El rol {role} es sensible y no puede ir a {provider} sin ZDR")  # defensa en profundidad
+    return _ADAPTERS[provider](system, user, schema, max_tokens, role=role)
 
 
 def ping_local() -> tuple[bool, str]:
