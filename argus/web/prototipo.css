@@ -4,7 +4,7 @@
   --rule:#141414; --sel:#EDEDEA; --pri:#1D4ED8; --pri-ink:#FFFFFF; --pri-bg:#E6EDFD;
   --s:#B42318; --s-bg:#FDECEA; --w:#93370D; --w-bg:#FEF0C7; --ok:#1B6B3A; --ok-bg:#E5F3EA;
   --f:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --fm:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --fm:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif; /* Sin fuentes mono en el sitio (decisión de Andrés, 2026-12-12). */
   --r:4px; --rf:6px;
   --t-display:600 40px/44px var(--f); --t-h1:600 28px/34px var(--f); --t-h2:600 20px/26px var(--f);
   --t-body:400 15px/24px var(--f); --t-table:400 14px/20px var(--f); --t-mono:400 13px/20px var(--fm);
