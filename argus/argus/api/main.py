@@ -242,8 +242,22 @@ def audit_log():
 
 # ── Panel web ────────────────────────────────────────────────
 @app.get("/")
-def landing():
-    return FileResponse(WEB / "landing.html")
+def sitio():
+    # Portada y prototipo son una sola página con ruteo por hash (#/diagnostico, #/revisar…).
+    return FileResponse(WEB / "prototipo.html")
+
+
+# Recursos de la página del sitio, servidos en la raíz para que sus rutas relativas
+# funcionen igual con servidor y abriendo el archivo con doble clic.
+SITIO_RECURSOS = {"prototipo.css", "landing.css", "prototipo.js", "prototipo-zip.js", "prototipo-datos.js"}
+
+
+@app.get("/{nombre}.{ext}")
+def sitio_recurso(nombre: str, ext: str):
+    archivo = f"{nombre}.{ext}"
+    if archivo not in SITIO_RECURSOS:
+        raise HTTPException(404, "No encontrado")
+    return FileResponse(WEB / archivo)
 
 
 @app.get("/panel")
@@ -257,9 +271,9 @@ def empresas_panel():
 
 
 @app.get("/prototipo")
+@app.get("/landing")
 def prototipo():
-    # Redirige para que los recursos relativos del prototipo (css, js) carguen desde /static.
-    return RedirectResponse("/static/prototipo.html")
+    return RedirectResponse("/#/diagnostico")
 
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")

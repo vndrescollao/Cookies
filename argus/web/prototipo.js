@@ -1026,18 +1026,35 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
       });
     },
   };
-  function ir(view) { $(`.tabs button[data-view="${view}"]`).click(); window.scrollTo(0, 0); }
+  function ir(view) { if (location.hash === "#/" + view) rutear(); else location.hash = "#/" + view; }
 
   /* ═══════════════════════ Arranque ═══════════════════════ */
+  // Ruteo del lado del cliente con hash (#/diagnostico, #/revisar…): funciona igual con
+  // servidor y abriendo el archivo con doble clic, y el botón atrás del navegador vuelve.
+  const VISTAS = ["diagnostico", "revisar", "antes", "asistente"];
+  const SECCIONES = ["como", "recibes", "precio", "preguntas"];
+  let rutaActual = null;
+  function rutear() {
+    let h = location.hash.replace(/^#\/?/, "");
+    if (h === "inicio") h = "";
+    const vista = VISTAS.includes(h) ? h : "inicio";
+    document.body.dataset.ruta = vista;
+    $("#v-inicio").classList.toggle("hide", vista !== "inicio");
+    $("#app").classList.toggle("hide", vista === "inicio");
+    $$("main .view").forEach(v => v.classList.toggle("hide", v.id !== "v-" + vista));
+    $$(".tabs a").forEach(a => a.dataset.view === vista ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+    document.title = vista === "inicio" ? "Argus · Protege los datos de tu negocio" : `${$(`.tabs a[data-view="${vista}"]`).textContent} · Argus`;
+    if (vista === "asistente" && !$("#msgs").children.length) Chat.reset();
+    if (SECCIONES.includes(h)) { const t = document.getElementById(h); t && t.scrollIntoView({ block: "start" }); }
+    else if (rutaActual !== vista) window.scrollTo(0, 0);
+    rutaActual = vista;
+  }
   function tabs() {
-    $$(".tabs button").forEach(b => b.onclick = () => {
-      $$(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b));
-      $$("main .view").forEach(v => v.classList.toggle("hide", v.id !== "v-" + b.dataset.view));
-      if (b.dataset.view === "asistente" && !$("#msgs").children.length) Chat.reset();
-      history.replaceState(null, "", "#" + b.dataset.view);
-    });
+    window.addEventListener("hashchange", rutear);
+    // Compatibilidad con los enlaces viejos (#revisar sin barra).
     const h = location.hash.slice(1);
-    if (h) $(`.tabs button[data-view="${h}"]`)?.click();
+    if (VISTAS.includes(h)) history.replaceState(null, "", "#/" + h);
+    rutear();
   }
   function subida() {
     const drop = $("#drop"), inp = $("#file");
@@ -1056,9 +1073,6 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
 
   async function init() {
     renderEjemplos(); renderPreEjemplos(); subida(); chatUI(); Diag.pintar();
-    // El logo lleva a la landing cuando hay servidor; sin servidor, al diagnóstico.
-    $(".brand").href = location.protocol.startsWith("http") ? "/" : "#diagnostico";
-    if (!location.protocol.startsWith("http")) $(".brand").onclick = e => { e.preventDefault(); ir("diagnostico"); };
     const on = await API.probe();
     const m = $("#modo");
     m.dataset.api = on ? "on" : "off";
