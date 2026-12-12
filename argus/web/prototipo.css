@@ -411,3 +411,15 @@ textarea[aria-invalid=true]{border-color:var(--s)}
   40%{transform:translate(-7px,0)} 44%{transform:translate(0,0)} 56%{transform:translate(7px,0)}
   60%{transform:translate(12px,-1px)} 84%{transform:translate(7px,0)} 88%{transform:translate(0,0)}}
 .ojo-vivo.quieto .pupila,.ojo-vivo.quieto .iris,.ojo-vivo.quieto .parpado{animation:none}
+
+/* Pasada editorial: tarjetas de hallazgo compactas */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hall{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:var(--sp5);row-gap:var(--sp2);padding:var(--sp4) var(--sp5)}
+.hall-main{display:grid;gap:var(--sp1)}
+.hall-n{display:flex;align-items:center;gap:var(--sp3);font:var(--t-table)}
+.hall-mas{grid-column:1/-1}
+.hall-mas summary{cursor:pointer;color:var(--mut);font:var(--t-table);width:max-content}
+.hall-mas summary:hover{color:var(--ink)}
+.hall-mas p{max-width:70ch;margin-top:var(--sp2)}
+.hall .seg-opc{justify-content:flex-end}
+@media (max-width:760px){.hall{grid-template-columns:minmax(0,1fr)}.hall .seg-opc{justify-content:flex-start}}
