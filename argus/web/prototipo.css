@@ -191,7 +191,7 @@ textarea:focus{border-color:var(--pri);outline:none}
 .phone{border:1px solid var(--ink);border-radius:24px;overflow:hidden;height:720px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--chat-bg)}
 .phone-top{display:flex;align-items:center;gap:var(--sp3);padding:var(--sp3) var(--sp4);background:var(--ink);color:var(--bg)}
 .phone-top .av{width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
-.phone-top .av svg{width:26px;height:auto}
+.phone-top .av svg{width:26px;height:auto;overflow:visible}
 .phone-top b{display:block;font-weight:600}
 .phone-top small{opacity:.75;font-size:12px}
 .msgs{overflow-y:auto;padding:var(--sp4) var(--sp3);display:flex;flex-direction:column;gap:var(--sp2)}
@@ -210,7 +210,7 @@ textarea:focus{border-color:var(--pri);outline:none}
 .compose button,.compose label{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--sel)}
 .compose button.send{background:var(--pri);color:var(--pri-ink)}
 .compose svg{width:18px;height:18px}
-.typing{align-self:flex-start;font:var(--t-table);color:var(--mut);padding:0 var(--sp2)}
+.typing{align-self:flex-start;font:var(--t-table);color:var(--mut);padding:0 var(--sp2);display:flex;align-items:center;gap:var(--sp2)}
 
 .nota{font:var(--t-table);color:var(--mut);border-top:1px solid var(--line);padding-top:var(--sp3)}
 .api-log{font:var(--t-mono);background:var(--surf);border:1px solid var(--line);border-radius:var(--rf);padding:var(--sp3);max-height:300px;overflow:auto;white-space:pre-wrap}
@@ -362,3 +362,32 @@ textarea[aria-invalid=true]{border-color:var(--s)}
   .modo span{display:none}
   .brand h1{font-size:22px}
 }
+
+/* ═══ Ojo de Argus: baja tasa de cuadros (~10 fps), cada keyframe se sostiene con steps(1) ═══ */
+.ojo-vivo{overflow:visible}
+.ojo-vivo .iris{fill:var(--pri);transform-box:fill-box;transform-origin:center;animation:ojo-pestanea 4.7s steps(1,end) infinite}
+.ojo-vivo .pupila{animation:ojo-mirar 8s steps(1,end) infinite}
+.ojo-vivo.busca .pupila{animation:ojo-buscar 2.4s steps(1,end) infinite}
+.ojo-vivo.busca .iris{animation-duration:3.1s}
+.ojo-vivo.grande{width:44px;height:auto;flex:none;color:var(--ink)}
+.ojo-vivo.mini{width:16px;height:auto;flex:none;color:var(--ink)}
+@keyframes ojo-mirar{
+  0%{transform:translate(0,0)} 38%{transform:translate(-4px,0)} 39.2%{transform:translate(-8px,1px)}
+  52%{transform:translate(-4px,0)} 53.2%{transform:translate(0,0)} 72%{transform:translate(4px,0)}
+  73.2%{transform:translate(8px,-1px)} 86%{transform:translate(4px,0)} 87.2%{transform:translate(0,0)}}
+@keyframes ojo-buscar{
+  0%{transform:translate(0,0)} 12%{transform:translate(-4px,0)} 16%{transform:translate(-9px,1px)}
+  40%{transform:translate(-4px,0)} 44%{transform:translate(0,0)} 56%{transform:translate(4px,0)}
+  60%{transform:translate(9px,-1px)} 84%{transform:translate(4px,0)} 88%{transform:translate(0,0)}}
+@keyframes ojo-pestanea{
+  0%{transform:scaleY(1)} 90%{transform:scaleY(.5)} 91.8%{transform:scaleY(.12)} 93.6%{transform:scaleY(.5)} 95.4%{transform:scaleY(1)}}
+.c-cab{display:flex;align-items:center;gap:var(--sp4)}
+.puntos::after{content:"";display:inline-block;width:2ch;text-align:left}
+.pasos li.on .puntos::after,.typing .puntos::after{animation:puntos 1.2s steps(1,end) infinite}
+@keyframes puntos{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.pasos li.on::before{animation:marca 1.2s steps(1,end) infinite}
+@keyframes marca{0%{background:var(--bg)}50%{background:var(--pri-bg)}}
+@media (prefers-reduced-motion:reduce){
+  .ojo-vivo .pupila,.ojo-vivo .iris,.pasos li.on::before,.puntos::after{animation:none !important}
+  .pasos li.on .puntos::after,.typing .puntos::after{content:"…"}}
+#cargando{display:grid;gap:var(--sp4)}

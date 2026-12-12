@@ -184,7 +184,7 @@
     </div>
 
     <div class="card hide" id="cargando" aria-live="polite">
-      <h2 id="c-titulo">Revisando</h2>
+      <div class="c-cab"><svg class="ojo-vivo busca grande" viewBox="10 2 116 146" aria-hidden="true"><path d="M18 142 C34 104 54 56 70 22 C76 8 84 8 88 22 C98 58 108 104 118 142 C112 116 106 104 100 98 C88 84 58 84 44 100 C58 114 90 114 100 98" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g class="pupila"><circle class="iris" cx="72" cy="99" r="7"/></g></svg><h2 id="c-titulo">Revisando</h2></div>
       <ol class="pasos" id="pasos"></ol>
     </div>
 
@@ -207,7 +207,7 @@
         <div class="stack" style="gap:var(--sp2)"><span class="lbl">Prueba con un ejemplo</span><div class="row" id="pre-ejemplos"></div></div>
       </div>
       <div class="card stack vacio" id="pre-res" aria-live="polite">
-        <svg viewBox="10 2 116 146" class="vacio-ico" aria-hidden="true"><use href="#ojo"/></svg>
+        <svg class="ojo-vivo vacio-ico" viewBox="10 2 116 146" aria-hidden="true"><path d="M18 142 C34 104 54 56 70 22 C76 8 84 8 88 22 C98 58 108 104 118 142 C112 116 106 104 100 98 C88 84 58 84 44 100 C58 114 90 114 100 98" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g class="pupila"><circle class="iris" cx="72" cy="99" r="7"/></g></svg>
         <h2>El resultado aparece aquí</h2>
         <p class="mut">Te mostramos qué partes del mensaje te identifican, a cuántas personas en Chile te reducen y una versión más segura con la misma pregunta.</p>
       </div>
@@ -232,7 +232,7 @@
     <div class="chat-wrap">
       <div class="phone" aria-label="Conversación con Argus">
         <div class="phone-top">
-          <div class="av"><svg viewBox="10 2 116 146" style="color:var(--ink)"><use href="#ojo"/></svg></div>
+          <div class="av" id="chat-av"><svg class="ojo-vivo " viewBox="10 2 116 146" aria-hidden="true" style="color:var(--ink)"><path d="M18 142 C34 104 54 56 70 22 C76 8 84 8 88 22 C98 58 108 104 118 142 C112 116 106 104 100 98 C88 84 58 84 44 100 C58 114 90 114 100 98" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g class="pupila"><circle class="iris" cx="72" cy="99" r="7"/></g></svg></div>
           <div><b>Argus</b><small id="chat-estado">en línea</small></div>
         </div>
         <div class="msgs" id="msgs" aria-live="polite"></div>
