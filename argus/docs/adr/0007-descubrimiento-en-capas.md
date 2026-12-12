@@ -1,6 +1,6 @@
 # 0007 · Descubrimiento en capas: reglas exactas, luego entidades, luego el modelo
 
-**Estado:** aceptada (2026-12-12)
+**Estado:** aceptada (2026-12-12); la capa 3 se modificó con la ADR 0012: el modelo es el **local**.
 
 ## Contexto
 Mandar todas las columnas de una base de clientes a un modelo externo para «ver qué hay» sería una

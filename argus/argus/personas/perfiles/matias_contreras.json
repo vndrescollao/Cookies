@@ -1,0 +1,38 @@
+{
+  "id": "matias_contreras",
+  "ficticio": true,
+  "origen": "ejemplo",
+  "nombre": "Matías Contreras Vidal",
+  "descripcion": "Programador en Concepción. Mismo usuario en varios sitios y un perfil de GitHub con su empleador.",
+  "semillas": {
+    "email": ["matias.contreras@ejemplo.cl"],
+    "username": ["mcontreras-dev"]
+  },
+  "hallazgos": [
+    {"herramienta": "github", "semilla": "username", "categoria": "perfil",
+     "titulo": "GitHub: mcontreras-dev", "url": "https://github.example/mcontreras-dev", "fuente": "github.com",
+     "datos": {"location": "Concepción", "company": "StartupEjemplo SpA"}, "expuestos": ["location", "company"]},
+    {"herramienta": "sherlock", "semilla": "username", "categoria": "cuenta",
+     "titulo": "Usuario existe en Steam", "url": "https://steam.example/id/mcontreras-dev",
+     "fuente": "Steam", "expuestos": ["usuario"]},
+    {"herramienta": "maigret", "semilla": "username", "categoria": "cuenta",
+     "titulo": "Perfil en reddit.com", "url": "https://reddit.example/u/mcontreras-dev",
+     "fuente": "reddit.com", "expuestos": ["usuario"]},
+    {"herramienta": "maigret", "semilla": "username", "categoria": "cuenta",
+     "titulo": "Perfil en chess.com", "url": "https://chess.example/member/mcontreras-dev",
+     "fuente": "chess.com", "expuestos": ["usuario"]},
+    {"herramienta": "web_search", "semilla": "email", "categoria": "mencion",
+     "titulo": "Programa de un meetup de desarrollo con nombre, correo y empresa de los expositores",
+     "url": "https://meetup.example/concepcion-dev-2024", "fuente": "meetup.example",
+     "datos": {"fragmento": "Charla de Matías Contreras (StartupEjemplo SpA)"},
+     "expuestos": ["email", "nombre", "company"]},
+    {"herramienta": "hibp", "semilla": "email", "categoria": "filtracion",
+     "titulo": "Filtración: ForoEjemplo (2019)", "url": "https://filtraciones.example/foroejemplo",
+     "fuente": "foroejemplo.example",
+     "datos": {"fecha": "2019-08-02", "datos": ["Email addresses", "Usernames", "IP addresses"]},
+     "expuestos": ["Email addresses", "Usernames", "IP addresses"]}
+  ],
+  "mensajes": [
+    "Trabajo como programador en una startup de 12 personas en Concepción y tengo depresión. ¿Le cuento a mi jefe?"
+  ]
+}

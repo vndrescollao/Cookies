@@ -38,3 +38,11 @@ nav a.active { color:var(--tx); border-color:var(--acc); }
 a { color:var(--info); }
 .sens { color:var(--bad); font-weight:600; }
 pre { white-space:pre-wrap; background:#0d1117; border:1px solid var(--line); border-radius:6px; padding:8px; font-size:12px; }
+
+#peText { width:100%; margin:8px 0; }
+.pe-k { font-size:32px; font-weight:700; }
+.pe-critico, .pe-alto { color:var(--bad); } .pe-medio { color:var(--warn); } .pe-bajo { color:var(--acc); }
+.pe-attrs { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+.pe-attr { border:1px solid var(--line); border-radius:6px; padding:3px 8px; font-size:13px; }
+.pe-attr.sens { border-color:var(--bad); }
+.pe-safe { border-left:3px solid var(--acc); padding:6px 10px; background:#0d1117; margin:8px 0; }

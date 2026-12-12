@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from argus.core import config
+
 from .apis import GitHub, Gravatar, HIBP, MercadoPublico, WebSearch
 from .base import Tool
 from .chile import PoderJudicial, Rutificador
@@ -25,5 +27,5 @@ def status() -> list[dict]:
     for t in REGISTRY.values():
         ok, why = t.available()
         out.append({"name": t.name, "label": t.label, "agent": t.agent, "kinds": sorted(t.kinds),
-                    "type": t.kind_of_source, "available": ok, "reason": why, "info": t.url_info})
+                    "type": t.kind_of_source, "available": ok, "simulated": config.FUENTES == "simuladas", "reason": why, "info": t.url_info})
     return out

@@ -1,4 +1,4 @@
-"""Pruebas del flujo completo en modo demo (sin red ni clave)."""
+"""Pruebas del flujo completo con fuentes simuladas (sin red ni clave)."""
 import time
 
 import pytest
@@ -8,22 +8,21 @@ from argus.core import audit, db
 from argus.personas.identity import carnet, scope as scopemod
 
 
+EMAIL = "valentina.rojas@ejemplo.cl"  # perfil ficticio de ejemplo
+
+
 @pytest.fixture
-def client(monkeypatch):
-    # Sin red: las herramientas que consultan internet sin clave van a modo demo
-    from argus.personas.tools import apis
-    monkeypatch.setattr(apis.Gravatar, "available", lambda self: (False, "prueba sin red"))
-    monkeypatch.setattr(apis.GitHub, "available", lambda self: (False, "prueba sin red"))
+def client():
     from argus.api.main import app
     with TestClient(app) as c:
         yield c
 
 
 def _verified_email(client):
-    r = client.post("/identity/seeds", json={"kind": "email", "value": "Yo@Ejemplo.cl"})
+    r = client.post("/identity/seeds", json={"kind": "email", "value": "Valentina.Rojas@Ejemplo.cl"})
     assert r.status_code == 200, r.text
     s = r.json()
-    assert s["value"] == "yo@ejemplo.cl" and "demo_code" in s
+    assert s["value"] == EMAIL and "demo_code" in s
     bad = client.post("/identity/verify", json={"seed_id": s["id"], "code": "000000" if s["demo_code"] != "000000" else "111111"})
     assert bad.status_code == 400
     ok = client.post("/identity/verify", json={"seed_id": s["id"], "code": s["demo_code"]})

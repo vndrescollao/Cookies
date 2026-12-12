@@ -60,6 +60,44 @@ tipos de datos expuso.
 Cómo se conectan los Hallazgos entre sí. El riesgo sale de las **Cadenas**: combinaciones que,
 juntas, permiten algo que por separado no (por ejemplo, RUT + domicilio + correo).
 
+**Fuentes simuladas**
+El modo en que las Herramientas responden desde Perfiles ficticios, sin red ni programas
+externos. Es el modo de la demostración. Lo opuesto son las **fuentes reales**.
+
+**Perfil ficticio**
+Una persona inventada con sus Semillas, los Hallazgos que cada Herramienta encontraría y mensajes
+de ejemplo. Debe declararse ficticio y no lleva contraseñas.
+
+## Antes de enviar
+
+**Atributo deducible**
+Algo que un mensaje revela sobre su autor sin nombrarlo: comuna, ocupación, edad, salud, origen,
+familia, lugar de trabajo, o el sexo que delata un femenino gramatical.
+_Evitar:_ cuasi-identificador (correcto, pero nadie fuera del área lo entiende).
+
+**Anonimato estimado (k)**
+Cuántas personas en Chile calzarían con todos los Atributos deducibles de un mensaje. Menos de 5
+es crítico. Es un orden de magnitud, no una probabilidad exacta.
+
+**Generalización**
+Reemplazar un Atributo por uno más amplio: Talcahuano → Región del Biobío; enfermera →
+trabajadora del área de salud.
+
+**Reescritura mínima**
+La combinación de Generalizaciones que menos cambia el mensaje y deja k sobre el umbral.
+
+**Ya público**
+Un Atributo deducible que además aparece en los Hallazgos del Titular: se puede cruzar.
+
+## Modelos
+
+**Rol de modelo**
+Para qué se usa un modelo de lenguaje (resolución, analista, eliminación, inferencia,
+descubrimiento, derechos). Cada rol es **sensible** o no.
+
+**Modelo local**
+Un modelo que corre en el equipo (LM Studio, Ollama). Es el único que atiende roles sensibles.
+
 ## Argus Empresas
 
 **Conexión**
@@ -91,7 +129,7 @@ Ejecutar una Operación sin que la base cambie, para saber cuántas filas toca y
 restricción. Una Acción no se aplica sin un Ensayo exitoso.
 
 **Huella**
-Resumen de las filas que el Ensayo tocó. Al aplicar se recalcula: si las filas cambiaron desde el
+Resumen de las filas que el Ensayo tocó (solo en remediación; no confundir con el Anonimato estimado). Al aplicar se recalcula: si las filas cambiaron desde el
 Ensayo, la Huella no coincide y hay que ensayar de nuevo.
 
 **Aplicación**

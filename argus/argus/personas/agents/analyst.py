@@ -33,13 +33,13 @@ def analyze(g) -> dict:
                     f"{len(r['cadenas'])} cadenas peligrosas.")
     r["prioridades"] = [c["explicacion"] for c in r["cadenas"][:3]] or ["Revisa y cierra cuentas que no uses."]
     r["modo"] = "reglas"
-    if llm.available():
+    if llm.available("analista"):
         titles = [d["label"] for _, d in g.nodes(data=True) if d.get("type") not in {"yo", "semilla", "dato"}]
         try:
             out = llm.ask_json(SYSTEM, json.dumps({**r, "hallazgos_ejemplo": titles[:30]}, ensure_ascii=False),
-                               SCHEMA, max_tokens=4000)
+                               SCHEMA, max_tokens=4000, role="analista")
             if out:
-                r.update(resumen=out["resumen"], prioridades=out["prioridades"][:5], modo=f"llm ({llm.describe()})")
+                r.update(resumen=out["resumen"], prioridades=out["prioridades"][:5], modo=f"llm ({llm.describe("analista")})")
         except Exception as exc:
             log.warning("Analista con LLM falló: %s", exc)
     return r

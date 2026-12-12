@@ -92,7 +92,7 @@ def test_rights_requires_valid_signature(client):
 
 def test_personas_request_reaches_empresa(client):
     """Una solicitud de Argus Personas llega firmada a la PYME y su agente la resuelve."""
-    s = client.post("/identity/seeds", json={"kind": "email", "value": "yo@ejemplo.cl"}).json()
+    s = client.post("/identity/seeds", json={"kind": "email", "value": "valentina.rojas@ejemplo.cl"}).json()
     token = client.post("/identity/verify", json={"seed_id": s["id"], "code": s["demo_code"]}).json()["scope_token"]
     conn = client.post("/empresas/connections/demo").json()  # la clínica tiene al titular como paciente
     client.post(f"/empresas/connections/{conn['id']}/discover")
@@ -103,7 +103,7 @@ def test_personas_request_reaches_empresa(client):
     td = client.post(f"/findings/{f['id']}/takedown", json={"empresa": True}).json()
     assert td["estado"] == "entregada a Argus Empresas"
     req = next(x for x in client.get("/empresas/rights").json() if x["id"] == td["solicitud_empresa"])
-    assert req["identidad_verificada"] and req["titular"]["email"] == "yo@ejemplo.cl"
+    assert req["identidad_verificada"] and req["titular"]["email"] == "valentina.rojas@ejemplo.cl"
     res = client.post(f"/empresas/rights/{req['id']}/resolve", json={"connection_id": conn["id"]}).json()
     m = next(x for x in res["coincidencias"] if x["tabla"] == "pacientes")
     assert m["filas"] == 1 and m["sensible"]  # ficha con salud: se anonimiza, no se borra

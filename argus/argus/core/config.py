@@ -27,8 +27,22 @@ ANTHROPIC_MODEL = env("ANTHROPIC_MODEL", "claude-opus-5-5")
 LLM_EFFORT = env("LLM_EFFORT", "medium")
 LLM_FALLBACKS = _bool("LLM_FALLBACKS", True)
 OPENAI_MODEL = env("OPENAI_MODEL")
+if LLM_PROVIDER not in {"anthropic", "openai", "local"}:
+    raise RuntimeError("LLM_PROVIDER debe ser anthropic, openai o local")
+# Modelo local con API compatible con OpenAI (LM Studio, Ollama, llama.cpp). ADR 0012.
+LOCAL_LLM_URL = env("LOCAL_LLM_URL", "http://localhost:1234/v1")
+LOCAL_LLM_MODEL = env("LOCAL_LLM_MODEL")
+LOCAL_LLM_API_KEY = env("LOCAL_LLM_API_KEY")
+LLM_SOLO_LOCAL = _bool("ARGUS_LLM_SOLO_LOCAL", False)
+# Antes de enviar: tamaño mínimo del grupo (k) que se considera aceptable (ADR 0013)
+PREENVIO_K = float(env("ARGUS_PREENVIO_K", "50") or 50)
 
 DEMO_MODE = _bool("DEMO_MODE", True)
+# De dónde salen los Hallazgos de Personas (ADR 0011): «simuladas» (perfiles
+# ficticios, sin red) o «reales». Por defecto sigue a DEMO_MODE.
+FUENTES = env("ARGUS_FUENTES", "simuladas" if DEMO_MODE else "reales").lower()
+if FUENTES not in {"simuladas", "reales"}:
+    raise RuntimeError("ARGUS_FUENTES debe ser «simuladas» o «reales»")
 SECRET = env("ARGUS_SECRET") or secrets.token_hex(32)
 
 BRAVE_API_KEY = env("BRAVE_API_KEY")

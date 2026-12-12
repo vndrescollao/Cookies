@@ -64,18 +64,18 @@ def discover(conn: Connector) -> dict:
         tables.append({"tabla": t.name, "filas": t.rows, "columnas": cols})
 
     mode = "reglas"
-    if ambiguous and llm.available():
+    if ambiguous and llm.available("descubrimiento"):
         payload = [{"columna": f"{tn}.{col['columna']}", "muestras": s} for tn, col, s in ambiguous]
         try:
-            out = llm.ask_json(SYSTEM, json.dumps(payload, ensure_ascii=False), SCHEMA)
+            out = llm.ask_json(SYSTEM, json.dumps(payload, ensure_ascii=False), SCHEMA, role="descubrimiento")
             by_col = {r["columna"]: r for r in (out or {}).get("columnas", [])}
             for tn, col, _ in ambiguous:
                 r = by_col.get(f"{tn}.{col['columna']}")
                 for cat in (r or {}).get("categorias", []):
-                    col["categorias"].setdefault(cat, {"metodo": f"llm ({llm.describe()})",
+                    col["categorias"].setdefault(cat, {"metodo": f"llm ({llm.describe("descubrimiento")})",
                                                        "coincidencias": None,
                                                        "evidencia": r["evidencia"][:200]})
-            mode = f"reglas + llm ({llm.describe()})"
+            mode = f"reglas + llm ({llm.describe("descubrimiento")})"
         except Exception as exc:
             log.warning("Clasificación con LLM falló: %s", exc)
             mode = f"reglas (LLM falló: {str(exc)[:80]})"

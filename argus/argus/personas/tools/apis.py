@@ -65,14 +65,6 @@ class WebSearch(Tool):
             for url, title, snippet in items if url
         ]
 
-    def demo(self, kind, value, seed_id):
-        return [
-            Finding(self.name, "mencion", f"Nómina de asistentes a seminario 2019 menciona {kind}",
-                    seed_id, kind, url="https://ejemplo.cl/seminario-2019.pdf", source="ejemplo.cl",
-                    data={"fragmento": "Listado con nombre, correo y comuna"}, exposed=[kind, "comuna"]),
-            Finding(self.name, "mencion", "Comentario antiguo en foro de autos", seed_id, kind,
-                    url="https://foro-ejemplo.cl/t/12345", source="foro-ejemplo.cl", exposed=[kind]),
-        ]
 
 
 class Gravatar(Tool):
@@ -103,10 +95,6 @@ class Gravatar(Tool):
                              exposed=["usuario"]))
         return f
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "perfil", "Perfil Gravatar con foto y ciudad", seed_id, kind,
-                        url="https://gravatar.com/ejemplo", source="gravatar.com",
-                        data={"location": "Concepción"}, exposed=["foto", "location"])]
 
 
 class GitHub(Tool):
@@ -138,10 +126,6 @@ class GitHub(Tool):
                                url=blog, source=_domain(blog), exposed=["sitio"]))
         return out
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "perfil", f"GitHub: {value}", seed_id, kind,
-                        url=f"https://github.com/{value}", source="github.com",
-                        data={"location": "Chile", "company": "Universidad"}, exposed=["location", "company"])]
 
 
 class HIBP(Tool):
@@ -177,11 +161,6 @@ class HIBP(Tool):
             for b in r.json()[:50]
         ]
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "filtracion", "Filtración: ServicioEjemplo (2021)", seed_id, kind,
-                        url="https://haveibeenpwned.com/PwnedWebsites", source="servicioejemplo.com",
-                        data={"fecha": "2021-03-10", "datos": ["Email addresses", "Phone numbers", "Passwords"]},
-                        exposed=["Email addresses", "Phone numbers", "Passwords"])]
 
 
 class MercadoPublico(Tool):
@@ -211,7 +190,3 @@ class MercadoPublico(Tool):
                                data={"codigo": clip(e.get("CodigoEmpresa"), 20)}, exposed=["rut", "nombre"]))
         return out
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "registro_publico", "Proveedor del Estado: persona natural", seed_id, kind,
-                        url="https://www.mercadopublico.cl", source="mercadopublico.cl",
-                        data={"rubro": "Servicios profesionales"}, exposed=["rut", "nombre", "rubro"])]

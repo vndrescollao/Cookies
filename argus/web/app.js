@@ -17,7 +17,7 @@ const PLACEHOLDER = { email: "tu@correo.cl", phone: "+56912345678", username: "t
 
 async function health() {
   const h = await api("/health");
-  $("#health").textContent = `${h.llm_configurado ? "✅" : "⚠️ sin clave"} ${h.llm} · ${h.demo_mode ? "modo demo" : "modo real"}`;
+  $("#health").textContent = `${h.llm_configurado ? "✅" : "⚠️ sin clave"} ${h.llm} · ${h.fuentes === "simuladas" ? "fuentes simuladas (perfiles ficticios)" : "fuentes reales"}`;
 }
 
 function fillMethods() {
@@ -101,7 +101,7 @@ async function loadTools() {
   const t = await api("/tools");
   $("#tools").innerHTML = "<tr><th>Herramienta</th><th>Agente</th><th>Semillas</th><th>Estado</th></tr>" + t.map((x) =>
     `<tr><td>${esc(x.label)}</td><td>${esc(x.agent)}</td><td>${esc(x.kinds.join(", "))}</td>
-     <td class="${x.available ? "ok" : "no"}">${x.available ? "lista" : "demo · " + esc(x.reason)}</td></tr>`).join("");
+     <td class="${x.simulated || x.available ? "ok" : "no"}">${x.simulated ? "simulada" : x.available ? "lista" : "omitida · " + esc(x.reason)}</td></tr>`).join("");
 }
 
 // ── Grafo en vivo ──
@@ -146,7 +146,7 @@ $("#scanBtn").onclick = async () => {
     $("#risk").innerHTML = `<div class="score ${r.level === "alto" ? "bad" : r.level === "medio" ? "no" : "ok"}">${r.score}<small>/100</small></div>
       <p>${esc(r.resumen)}</p><ul>${r.prioridades.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p class="hint">Análisis: ${esc(r.modo)}</p>`;
   });
-  es.addEventListener("fin", async (e) => { es.close(); feed("✅ Listo."); $("#scanBtn").disabled = false; showFindings(JSON.parse(e.data).scan_id); });
+  es.addEventListener("fin", async (e) => { es.close(); feed("✅ Listo."); $("#scanBtn").disabled = false; lastScan = JSON.parse(e.data).scan_id; showFindings(lastScan); });
   es.addEventListener("error", (e) => { if (e.data) feed(`<span class="bad">${esc(JSON.parse(e.data).mensaje)}</span>`); es.close(); $("#scanBtn").disabled = false; });
 };
 
@@ -192,3 +192,45 @@ const params = new URLSearchParams(location.search);
 if (params.get("error")) $("#challenge").innerHTML = `<span class="bad">${esc(params.get("error"))}</span>`;
 if (params.get("verified")) $("#challenge").textContent = "Cuenta verificada con inicio de sesión.";
 health(); loadSeeds(); loadTools(); initGraph();
+
+// ── Perfiles ficticios (fuentes simuladas) ─────────────────────────
+let lastScan = null;
+async function loadPerfiles() {
+  const { fuentes, perfiles } = await api("/perfiles");
+  if (fuentes !== "simuladas" || !perfiles.length) return;
+  $("#perfiles").innerHTML = "Fuentes simuladas: usa una semilla de un perfil ficticio. " + perfiles.map((p) =>
+    `<div><b>${esc(p.nombre)}</b> · ${esc(p.descripcion)}<br>` + Object.entries(p.semillas).map(([k, vs]) =>
+      vs.map((v) => `<a href="#" class="pf" data-k="${esc(k)}" data-v="${esc(v)}">${esc(v)}</a>`).join(" ")).join(" · ") + "</div>").join("");
+  document.querySelectorAll(".pf").forEach((a) => a.onclick = (e) => {
+    e.preventDefault(); $("#kind").value = a.dataset.k; fillMethods(); $("#value").value = a.dataset.v;
+  });
+  const opts = perfiles.flatMap((p) => p.mensajes.map((m) => `<option>${esc(m)}</option>`));
+  $("#peEjemplos").insertAdjacentHTML("beforeend", opts.join(""));
+}
+
+// ── Antes de enviar ────────────────────────────────────────────────
+let peTimer = null;
+const fmtK = (k) => k < 1 ? "menos de 1" : k < 10 ? k.toFixed(1) : Math.round(k).toLocaleString("es-CL");
+async function preenvio() {
+  const texto = $("#peText").value.trim();
+  if (!texto) { $("#peOut").innerHTML = ""; return; }
+  const r = await api("/preenvio/analizar", { method: "POST", body: JSON.stringify({ texto, scan_id: lastScan }) });
+  const attrs = r.atributos.map((a) => `<span class="pe-attr ${a.sensible ? "sens" : ""}" title="${esc(a.nota)}">
+      ${esc(a.tipo)}: <b>${esc(a.valor)}</b>${a.publico.length ? " · ya público" : ""}</span>`).join("");
+  let html = `<div><span class="pe-k pe-${r.nivel}">${fmtK(r.k)}</span> personas calzan con lo que escribiste
+    <span class="tag">${esc(r.nivel)}</span></div><p>${esc(r.mensaje)}</p>
+    <div class="pe-attrs">${attrs || '<span class="hint">No se detectan atributos que te identifiquen.</span>'}</div>
+    ${r.advertencias.map((w) => `<p class="bad">${esc(w)}</p>`).join("")}`;
+  if (r.reescritura) {
+    const w = r.reescritura;
+    html += `<div class="pe-safe"><b>Versión más segura</b> (${fmtK(w.k)} personas${w.alcanza ? "" : ", aún bajo el umbral"}):
+      <p>${esc(w.texto)}</p><ul>${w.cambios.map((c) => `<li>${esc(c.de)} → ${esc(c.a)}</li>`).join("")}</ul>
+      <button id="peUse" type="button">Usar esta versión</button></div>`;
+  }
+  html += `<p class="hint">${esc(r.modo)} · ${esc(r.supuestos)}</p>`;
+  $("#peOut").innerHTML = html;
+  if (r.reescritura) $("#peUse").onclick = () => { $("#peText").value = r.reescritura.texto; preenvio(); };
+}
+$("#peText").oninput = () => { clearTimeout(peTimer); peTimer = setTimeout(() => preenvio().catch(() => {}), 350); };
+$("#peEjemplos").onchange = () => { if ($("#peEjemplos").value) { $("#peText").value = $("#peEjemplos").value; preenvio(); } };
+loadPerfiles().catch(() => {});

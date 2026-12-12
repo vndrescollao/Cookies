@@ -1,0 +1,35 @@
+{
+  "id": "carmen_soto",
+  "ficticio": true,
+  "origen": "ejemplo",
+  "nombre": "Carmen Soto Painemal",
+  "descripcion": "Comerciante de 67 años en Chillán Viejo, proveedora del Estado. Exposición por registros públicos.",
+  "semillas": {
+    "email": ["carmen.soto@ejemplo.cl"],
+    "rut": ["22222222-2"],
+    "name": ["Carmen Soto Painemal"]
+  },
+  "hallazgos": [
+    {"herramienta": "mercado_publico", "semilla": "rut", "categoria": "registro_publico",
+     "titulo": "Proveedora del Estado: persona natural, rubro alimentos",
+     "url": "https://compras.example/proveedor/22222222-2", "fuente": "mercadopublico.cl",
+     "datos": {"rubro": "Alimentos"}, "expuestos": ["rut", "nombre", "rubro"]},
+    {"herramienta": "pjud", "semilla": "rut", "categoria": "registro_publico",
+     "titulo": "Causa civil 2018 con nombre, RUT y domicilio visibles",
+     "url": "https://causas.example/C-0000-2018", "fuente": "pjud.cl",
+     "datos": {"tribunal": "Juzgado de Letras de Ejemplo", "tipo": "Civil"},
+     "expuestos": ["nombre", "rut", "domicilio"]},
+    {"herramienta": "rutificador", "semilla": "name", "categoria": "registro_publico",
+     "titulo": "Sitio rutificador publica nombre, RUT y dirección",
+     "url": "https://rutificador.example/22222222-2", "fuente": "rutificador.example",
+     "datos": {"direccion": "Calle Ejemplo 456, Chillán Viejo"}, "expuestos": ["nombre", "rut", "direccion"]},
+    {"herramienta": "web_search", "semilla": "email", "categoria": "mencion",
+     "titulo": "Diario local publica nota sobre la feria con su nombre y su puesto",
+     "url": "https://diario.example/feria-2022", "fuente": "diario.example",
+     "datos": {"fragmento": "La señora Carmen, que atiende el puesto de quesos..."},
+     "expuestos": ["nombre", "foto", "ubicaciones"]}
+  ],
+  "mensajes": [
+    "Tengo 67 años, vivo en Chillán Viejo, soy mapuche y tengo diabetes. ¿A qué beneficios puedo postular?"
+  ]
+}

@@ -127,13 +127,13 @@ def _draft_response(req: dict, matches: list[dict]) -> dict:
                       f"identidad. Resultado:\n" + "\n".join(lines) +
                       "\n\nQuedamos atentos a cualquier consulta.\n\nEncargado de datos personales",
             "redaccion": "plantilla"}
-    if llm.available():
+    if llm.available("derechos"):
         try:
             out = llm.ask_json(SYSTEM, json.dumps({"solicitud": {k: req[k] for k in ("tipo", "recibida", "mensaje")},
                                                    "resultado": matches, "borrador": base["cuerpo"]},
-                                                  ensure_ascii=False), SCHEMA, max_tokens=4000)
+                                                  ensure_ascii=False), SCHEMA, max_tokens=4000, role="derechos")
             if out:
-                return {**out, "redaccion": f"llm ({llm.describe()})"}
+                return {**out, "redaccion": f"llm ({llm.describe("derechos")})"}
         except Exception as exc:
             log.warning("Respuesta con LLM falló: %s", exc)
     return base

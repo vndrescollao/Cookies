@@ -9,6 +9,13 @@ Privacidad de datos personales para Chile, en dos módulos que se hablan entre s
   personales guarda y cuáles son sensibles (Ley 21.719), le da un puntaje, prepara la corrección
   y atiende las solicitudes de derechos. **Una solicitud enviada desde Personas llega firmada a la
   PYME y su agente la resuelve.**
+- **Antes de enviar:** antes de que mandes un mensaje a un chatbot, Argus te dice qué se puede
+  deducir de ti aunque no pongas tu nombre ni tu RUT (comuna, trabajo, edad, enfermedad), a
+  cuántas personas te acota, y te propone la reescritura mínima que te vuelve a esconder.
+
+**La demo usa solo datos ficticios**, como exigen las bases de Hackaconce: las herramientas
+responden desde perfiles inventados sin salir a internet, y lo sensible solo lo procesa un
+modelo local en tu Mac.
 
 La arquitectura oficial, con diagramas, está en [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -57,7 +64,25 @@ No pegues la clave en el chat ni en el código.
 python scripts/check_llm.py
 ```
 
-Debe decir `✔ La clave funciona`. Si dice `inválida o revocada`, revisa que la copiaste completa.
+Debe decir `✔ Responde`. Si dice `inválida o revocada`, revisa que la copiaste completa. El script
+también prueba el modelo local y muestra qué agente usa cuál (paso siguiente).
+
+**4b. (Recomendado) El modelo local con LM Studio**
+
+Los agentes que tocan datos sensibles (el revisor de *Antes de enviar*, el descubrimiento en la
+base de una PYME y la atención de derechos) **solo** usan un modelo local; sin él usan reglas.
+
+1. En LM Studio, descarga y carga un modelo con buena salida JSON (por ejemplo uno de 7 a 9B
+   instruct o `gpt-oss-20b`).
+2. Pestaña *Developer* → *Start Server* (queda en `http://localhost:1234`).
+3. En `.env`, pon el id del modelo tal como aparece en LM Studio:
+
+   ```
+   LOCAL_LLM_MODEL=el-id-del-modelo
+   ```
+4. Vuelve a correr `python scripts/check_llm.py`: debe decir que el modelo está cargado y responde.
+
+Si quieres que **nada** salga del equipo, pon también `ARGUS_LLM_SOLO_LOCAL=true`.
 
 **5. Levanta la app**
 
@@ -70,15 +95,23 @@ La documentación interactiva de la API está en http://localhost:8000/docs.
 
 **6. La demo en el panel**
 
-1. **Prueba que eres tú:** agrega tu correo. En modo demo el código aparece en pantalla
-   (y en la terminal); escríbelo y pulsa *Verificar*. Agrega también tu usuario de GitHub
-   con *Código en bio de GitHub*: pega el código que te da en tu bio y verifica.
-2. **Herramientas:** la tabla muestra qué herramientas están listas y cuáles corren en demo.
+1. **Prueba que eres tú:** bajo el formulario están los perfiles ficticios. Haz clic en una
+   semilla (por ejemplo `valentina.rojas@ejemplo.cl`) y pulsa *Agregar*. El código aparece en
+   pantalla (y en la terminal); escríbelo y pulsa *Verificar*.
+2. **Herramientas:** la tabla muestra las 13 herramientas en modo *simulada*: responden desde los
+   perfiles, sin salir a internet.
 3. **Buscar mi rastro:** el grafo crece en vivo mientras los agentes trabajan, y al final
    aparece el puntaje de exposición explicado por Claude.
 4. **Pedir eliminación:** en un hallazgo, *Pedir eliminación* muestra la solicitud legal
    redactada (Ley 19.628). Puedes enviarla (sin `RESEND_API_KEY` el envío se simula).
-5. **Bitácora:** *Ver y verificar bitácora* recorre la cadena de hashes y dice si alguien la alteró.
+5. **Antes de enviar:** elige un mensaje de ejemplo o escribe uno. Aparecen los atributos que se
+   deducen, cuántas personas calzan, si alguno ya está público en tu rastro, y la versión más
+   segura con un botón para usarla.
+6. **Bitácora:** *Ver y verificar bitácora* recorre la cadena de hashes y dice si alguien la alteró.
+
+**Perfiles de la organización:** cuando entreguen los tres perfiles ficticios, déjalos como JSON
+en una carpeta y pon `ARGUS_PERFILES_DIR=/ruta/a/la/carpeta` en `.env`. El formato está en
+[argus/personas/perfiles/README.md](argus/personas/perfiles/README.md).
 
 **7. La demo de Empresas** (http://localhost:8000/empresas)
 
@@ -121,31 +154,33 @@ El SQL para crear ese usuario está en [ARCHITECTURE.md](ARCHITECTURE.md#11-oper
 
 ## Qué es real y qué es demo
 
-Con `DEMO_MODE=true` (por defecto) nada se cae: lo que no tiene clave o programa instalado
-devuelve ejemplos marcados **[DEMO]**. Para volverlo real, agrega la variable en `.env`
-o instala el programa; la tabla de herramientas del panel cambia a «lista».
+Con `ARGUS_FUENTES=simuladas` (por defecto) **ninguna herramienta sale a internet**: todas
+responden desde los perfiles ficticios, marcadas **[SIMULADO]**. Con `ARGUS_FUENTES=reales`,
+cada herramienta consulta su fuente si tiene la clave o el programa; si no, queda «omitida» (nunca
+inventa). La columna «Sin configurar» describe el modo real.
 
 | Pieza | Sin configurar | Para hacerlo real |
 |---|---|---|
 | Claude (resolución, análisis, redacción) | Reglas locales | `ANTHROPIC_API_KEY` |
+| Modelo local (antes de enviar, descubrimiento, derechos) | Reglas locales | LM Studio + `LOCAL_LLM_MODEL` |
 | Código por correo | Código en pantalla | `RESEND_API_KEY` |
 | Código por SMS | Código en pantalla | `TWILIO_*` |
 | OAuth GitHub / Google | Usa el código en la bio / el código por correo | `GITHUB_CLIENT_*` / `GOOGLE_CLIENT_*` |
 | Carnet + selfie | QR real; comparación facial simulada | `pip install face_recognition` |
 | ClaveÚnica | Simulada | Keycloak local (abajo) |
-| Buscador web | [DEMO] | `BRAVE_API_KEY` o `TAVILY_API_KEY` |
+| Buscador web | Omitida | `BRAVE_API_KEY` o `TAVILY_API_KEY` |
 | Gravatar, GitHub | **Real** (sin clave) | `GITHUB_TOKEN` sube el límite |
-| Holehe, Maigret, Sherlock, Ignorant, GHunt | [DEMO] | `pip install holehe maigret sherlock-project ignorant ghunt` |
-| theHarvester | [DEMO] | Instalar desde GitHub (solo sirve para dominios propios) |
-| Have I Been Pwned | [DEMO] | `HIBP_API_KEY` (de pago, ~4 USD/mes) |
-| Mercado Público | [DEMO] | `MERCADOPUBLICO_TICKET` (gratis) |
-| Poder Judicial, rutificadores | [DEMO] | Conector Playwright (fase siguiente) |
+| Holehe, Maigret, Sherlock, Ignorant, GHunt | Omitida | `pip install holehe maigret sherlock-project ignorant ghunt` |
+| theHarvester | Omitida | Instalar desde GitHub (solo sirve para dominios propios) |
+| Have I Been Pwned | Omitida | `HIBP_API_KEY` (de pago, ~4 USD/mes) |
+| Mercado Público | Omitida | `MERCADOPUBLICO_TICKET` (gratis) |
+| Poder Judicial, rutificadores | Omitida | Conector Playwright (fase siguiente) |
 | Empresas: SQLite, CSV, Excel | **Real** | — |
 | Empresas: Postgres / MySQL | Requiere driver | `pip install "psycopg[binary]"` / `pip install pymysql` |
 | Empresas: Presidio | Desactivado | `pip install presidio-analyzer` + modelo spaCy |
 
-Para la demo de hoy recomiendo: la clave de Anthropic, Brave o Tavily (gratis),
-`pip install holehe maigret` y tu propio correo y usuario de GitHub.
+Para la demo de hoy: fuentes simuladas, la clave de Anthropic y LM Studio con un modelo cargado.
+No uses tu correo ni datos reales: las bases de Hackaconce lo prohíben.
 
 ---
 
@@ -206,10 +241,11 @@ Solicitud firmada desde Personas → Agente de derechos → acciones de remediac
 argus/
   ARCHITECTURE.md   arquitectura oficial con diagramas
   GLOSSARY.md       vocabulario del dominio
-  docs/adr/         decisiones de arquitectura (0001 a 0010)
+  docs/adr/         decisiones de arquitectura (0001 a 0013)
   argus/            paquete Python
     core/           LLM, bitácora, atestación, base de datos, validadores chilenos
-    personas/       identidad, set OSINT, agentes, grafo, plantillas legales
+    personas/       identidad, set OSINT (real y simulado), perfiles ficticios, agentes, grafo,
+                    plantillas legales, preenvio (antes de enviar)
     empresas/       conectores, descubrimiento, puntaje, remediación, derechos, demo
     api/            FastAPI: rutas de Personas, OAuth/OIDC y /empresas
   web/              panel de Personas (/) y de Empresas (/empresas)
@@ -236,6 +272,8 @@ El detalle de cada módulo, los agentes, dónde corren y qué está probado est�
 | GET | `/takedowns` | Estado y plazos |
 | GET | `/audit` | Bitácora y verificación de la cadena |
 | GET | `/tools` | Estado del set de herramientas |
+| POST | `/preenvio/analizar` | Antes de enviar: `{"texto": "…", "scan_id": "opcional"}` → atributos, k y reescritura |
+| GET | `/perfiles` | Perfiles ficticios cargados (fuentes simuladas) |
 | POST | `/empresas/connections` | Conecta una base (sqlite, postgres, mysql, csv, excel) en solo lectura |
 | POST | `/empresas/connections/demo` | Crea y conecta la clínica dental sintética |
 | POST | `/empresas/connections/{id}/discover` | Descubre el mapa de datos y el puntaje |
@@ -282,17 +320,20 @@ CLAVEUNICA_CLIENT_SECRET=...
 
 ## Límites y ética
 
-- Busca solo tus propios datos y respeta los términos de uso y límites de cada fuente.
+- En la hackatón, solo datos ficticios y fuentes simuladas (bases de Hackaconce, 11.1).
+- Fuera de ella, busca solo tus propios datos y respeta los términos de uso y límites de cada fuente.
+- *Antes de enviar* no guarda el texto: la bitácora solo registra cuántos atributos encontró y el nivel.
+  Las cifras de población son aproximadas (Censo 2017) y k es un orden de magnitud.
 - Nunca se obtienen ni se muestran contraseñas filtradas: de HIBP solo se usan el nombre
   de la filtración, su fecha y los tipos de datos expuestos.
 - Las plantillas legales son borradores para la demo y no reemplazan asesoría legal.
   La Ley 21.719 (derecho de supresión, Agencia de Protección de Datos) rige desde el
   15 de octubre de 2027; hoy aplica la Ley 19.628.
-- Las fuentes chilenas sin API (PJUD, rutificadores) no se consultaron hoy: pruébalas
-  temprano antes de prometerlas en el pitch.
+- Las fuentes chilenas sin API (PJUD, rutificadores) todavía no tienen conector real.
 
 ## Siguientes pasos
 
+- Extensión de navegador que llame a *Antes de enviar* dentro del chatbot, antes de presionar Enviar.
 - Conectores Playwright para PJUD, Diario Oficial y rutificadores.
 - Consultar la vigencia del carnet en el Registro Civil y una prueba de vida real.
 - Seguimiento automático de plazos y nueva búsqueda para verificar la eliminación.

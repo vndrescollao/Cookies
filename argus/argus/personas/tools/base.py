@@ -47,8 +47,8 @@ class Finding:
     def __post_init__(self) -> None:
         self.title = clip(self.title, 160)
         self.url = clip(self.url, 500)
-        if self.demo and not self.title.startswith("[DEMO]"):
-            self.title = "[DEMO] " + self.title
+        if self.demo and not self.title.startswith("[SIMULADO]"):
+            self.title = "[SIMULADO] " + self.title
         if not self.id:
             h = hashlib.sha256(f"{self.tool}|{self.seed_id}|{self.url}|{self.title}".encode())
             self.id = h.hexdigest()[:12]
@@ -60,7 +60,7 @@ class Finding:
 @dataclass
 class ToolResult:
     tool: str
-    status: str  # ok | demo | omitida | bloqueada | error
+    status: str  # ok | simulada | omitida | bloqueada | error
     findings: list[Finding] = field(default_factory=list)
     reason: str = ""
 
@@ -81,9 +81,6 @@ class Tool:
     async def query(self, kind: str, value: str, seed_id: str) -> list[Finding]:
         raise NotImplementedError
 
-    def demo(self, kind: str, value: str, seed_id: str) -> list[Finding]:
-        return []
-
     async def run(self, scope: Scope, seed: dict) -> ToolResult:
         kind, value, seed_id = seed["kind"], seed["value"], seed["id"]
         try:
@@ -91,15 +88,16 @@ class Tool:
         except ScopeError as exc:
             return ToolResult(self.name, "bloqueada", reason=str(exc))
 
+        if config.FUENTES == "simuladas":
+            # Adaptador de demostración: ni red ni subprocesos (ADR 0011).
+            from . import simulated
+
+            found = simulated.findings_for(self.name, kind, value, seed_id)
+            audit.log(self.name, "consulta.simulada", seed=seed_id, hallazgos=len(found))
+            return ToolResult(self.name, "simulada", found, reason="fuentes simuladas (perfiles ficticios)")
+
         ok, why = self.available()
         if not ok:
-            if config.DEMO_MODE:
-                found = self.demo(kind, value, seed_id)
-                for f in found:
-                    f.demo = True
-                    f.__post_init__()
-                audit.log(self.name, "consulta.demo", seed=seed_id, motivo=why, hallazgos=len(found))
-                return ToolResult(self.name, "demo", found, reason=why)
             return ToolResult(self.name, "omitida", reason=why)
 
         try:

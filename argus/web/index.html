@@ -41,6 +41,7 @@
       <div id="selfieMsg" class="hint"></div>
     </div>
     <ul id="seeds"></ul>
+    <div id="perfiles" class="hint"></div>
   </section>
 
   <section class="card">
@@ -67,7 +68,16 @@
   </section>
 
   <section class="card wide">
-    <h2>5 · Bitácora firmada</h2>
+    <h2>5 · Antes de enviar a un chatbot</h2>
+    <p class="hint">Escribe tu pregunta como se la harías a una IA. Sin enviar nada a ningún lado, Argus te dice qué se
+      puede deducir de ti y cuántas personas calzan con eso.</p>
+    <textarea id="peText" rows="4" placeholder="Soy enfermera en Talcahuano, tengo 34 años y…"></textarea>
+    <div class="row"><select id="peEjemplos"><option value="">Mensajes de ejemplo…</option></select></div>
+    <div id="peOut"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>6 · Bitácora firmada</h2>
     <button id="auditBtn">Ver y verificar bitácora</button>
     <div id="audit"></div>
   </section>

@@ -20,6 +20,7 @@ from argus.personas.identity import scope as scopemod
 from argus.personas.tools import status as tools_status
 from . import empresas as empresas_api
 from . import oauth
+from . import preenvio as preenvio_api
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 WEB = Path(__file__).resolve().parents[2] / "web"
@@ -31,7 +32,8 @@ async def lifespan(_app):
 
     remediation.purge_expired()
     audit.log("sistema", "servidor.iniciado", demo=config.DEMO_MODE, llm=llm.describe(),
-              llm_configurado=llm.available())
+              fuentes=config.FUENTES,
+              llm_roles={r["rol"]: r["proveedor"] for r in llm.policy()})
     yield
 
 
@@ -39,6 +41,7 @@ app = FastAPI(title="Argus", version="0.1.0", lifespan=lifespan,
               description="Mapea tu exposición en la web y persigue su eliminación.")
 app.include_router(oauth.router)
 app.include_router(empresas_api.router)
+app.include_router(preenvio_api.router)
 _tasks: set[asyncio.Task] = set()
 
 
@@ -70,7 +73,8 @@ def _bad(exc: Exception):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "demo_mode": config.DEMO_MODE, "llm": llm.describe(), "llm_configurado": llm.available()}
+    return {"ok": True, "demo_mode": config.DEMO_MODE, "fuentes": config.FUENTES, "llm": llm.describe(),
+            "llm_configurado": llm.available("resolucion"), "llm_roles": llm.policy()}
 
 
 @app.get("/.well-known/argus-attestation-key")

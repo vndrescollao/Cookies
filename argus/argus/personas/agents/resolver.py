@@ -67,16 +67,16 @@ def resolve(seeds: list[dict], findings: list[dict]) -> tuple[list[dict], str]:
     """Devuelve (hallazgos con is_me/confidence/reason, modo)."""
     mode = "heuristica"
     decisions: dict[str, dict] = {}
-    if findings and llm.available():
+    if findings and llm.available("resolucion"):
         payload = {
             "semillas_verificadas": [{"tipo": s["kind"], "valor": s["value"]} for s in seeds],
             "hallazgos": [{k: f.get(k) for k in ("id", "tool", "category", "title", "url", "source",
                                                   "seed_kind", "data")} for f in findings[:80]],
         }
         try:
-            out = llm.ask_json(SYSTEM, json.dumps(payload, ensure_ascii=False), SCHEMA)
+            out = llm.ask_json(SYSTEM, json.dumps(payload, ensure_ascii=False), SCHEMA, role="resolucion")
             decisions = {d["id"]: d for d in (out or {}).get("decisions", [])}
-            mode = f"llm ({llm.describe()})"
+            mode = f"llm ({llm.describe("resolucion")})"
         except Exception as exc:  # la demo sigue aunque el LLM falle
             log.warning("Resolución con LLM falló, uso heurística: %s", exc)
             mode = f"heuristica (LLM falló: {str(exc)[:80]})"

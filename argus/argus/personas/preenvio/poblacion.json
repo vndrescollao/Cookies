@@ -1,0 +1,43 @@
+{
+  "_fuente": "INE, Censo 2017 (población efectivamente censada), cifras aproximadas. Reemplazar por el Censo 2024 cuando esté el detalle comunal.",
+  "chile": 17574003,
+  "regiones": {
+    "Metropolitana": 7112808, "Biobío": 1556805, "Ñuble": 480609, "Valparaíso": 1815902,
+    "Antofagasta": 607534, "Arica y Parinacota": 226068, "Tarapacá": 330558, "Atacama": 286168,
+    "Coquimbo": 757586, "O'Higgins": 914555, "Maule": 1044950, "La Araucanía": 957224,
+    "Los Ríos": 384837, "Los Lagos": 828708, "Aysén": 103158, "Magallanes": 166533
+  },
+  "comunas": {
+    "Santiago": ["Metropolitana", 404495], "Puente Alto": ["Metropolitana", 568106],
+    "Maipú": ["Metropolitana", 521627], "La Florida": ["Metropolitana", 366916],
+    "Las Condes": ["Metropolitana", 294838], "San Bernardo": ["Metropolitana", 301313],
+    "Peñalolén": ["Metropolitana", 241599], "Pudahuel": ["Metropolitana", 230293],
+    "Quilicura": ["Metropolitana", 210410], "Ñuñoa": ["Metropolitana", 208237],
+    "La Pintana": ["Metropolitana", 177335], "El Bosque": ["Metropolitana", 162505],
+    "Recoleta": ["Metropolitana", 157851], "Providencia": ["Metropolitana", 142079],
+    "Estación Central": ["Metropolitana", 147041], "Renca": ["Metropolitana", 147151],
+    "Lo Barnechea": ["Metropolitana", 105833], "Vitacura": ["Metropolitana", 85384],
+    "La Reina": ["Metropolitana", 92787], "Macul": ["Metropolitana", 116534],
+    "San Miguel": ["Metropolitana", 107954], "Independencia": ["Metropolitana", 100281],
+    "Colina": ["Metropolitana", 146207], "Melipilla": ["Metropolitana", 123627],
+    "Concepción": ["Biobío", 223574], "Talcahuano": ["Biobío", 151749],
+    "San Pedro de la Paz": ["Biobío", 131808], "Hualpén": ["Biobío", 91773],
+    "Chiguayante": ["Biobío", 85938], "Coronel": ["Biobío", 116262], "Lota": ["Biobío", 43535],
+    "Penco": ["Biobío", 47367], "Tomé": ["Biobío", 54946], "Hualqui": ["Biobío", 24333],
+    "Los Ángeles": ["Biobío", 202331], "Arauco": ["Biobío", 36257], "Lebu": ["Biobío", 25522],
+    "Cañete": ["Biobío", 34537], "Curanilahue": ["Biobío", 32288],
+    "Chillán": ["Ñuble", 184739], "Chillán Viejo": ["Ñuble", 30907], "San Carlos": ["Ñuble", 53024],
+    "Valparaíso": ["Valparaíso", 296655], "Viña del Mar": ["Valparaíso", 334248],
+    "Quilpué": ["Valparaíso", 151708], "Villa Alemana": ["Valparaíso", 126548],
+    "San Antonio": ["Valparaíso", 91350], "Quillota": ["Valparaíso", 90517],
+    "Antofagasta": ["Antofagasta", 361873], "Calama": ["Antofagasta", 165731],
+    "Arica": ["Arica y Parinacota", 221364], "Iquique": ["Tarapacá", 191468],
+    "Alto Hospicio": ["Tarapacá", 108375], "Copiapó": ["Atacama", 153937],
+    "La Serena": ["Coquimbo", 221054], "Coquimbo": ["Coquimbo", 227730],
+    "Rancagua": ["O'Higgins", 241774], "Talca": ["Maule", 220357], "Curicó": ["Maule", 149136],
+    "Temuco": ["La Araucanía", 282415], "Padre Las Casas": ["La Araucanía", 76126],
+    "Valdivia": ["Los Ríos", 166080], "Osorno": ["Los Lagos", 161460],
+    "Puerto Montt": ["Los Lagos", 245902], "Castro": ["Los Lagos", 43807],
+    "Coyhaique": ["Aysén", 57818], "Punta Arenas": ["Magallanes", 131592]
+  }
+}

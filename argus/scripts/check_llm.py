@@ -1,4 +1,8 @@
-"""Confirma que tu clave del LLM funciona.  Uso:  python scripts/check_llm.py"""
+"""Confirma qué modelos atienden a Argus y que responden.  Uso:  python scripts/check_llm.py
+
+Prueba el proveedor de la nube (LLM_PROVIDER) y el modelo local (LOCAL_LLM_*), y
+muestra qué rol va a cuál. Los roles sensibles solo usan el modelo local (ADR 0012).
+"""
 from __future__ import annotations
 
 import sys
@@ -14,26 +18,49 @@ SCHEMA = {
     "required": ["ok", "saludo"],
     "additionalProperties": False,
 }
+ASK = ("Responde solo con el JSON pedido.",
+       "Devuelve ok=true y un saludo de una línea para un equipo en una hackatón en Concepción.")
+
+
+def _try(provider: str) -> bool:
+    try:
+        out = llm._ADAPTERS[provider](*ASK, SCHEMA, 2000)
+    except llm.LLMError as exc:
+        print(f"  ✘ {exc}")
+        return False
+    except Exception as exc:
+        print(f"  ✘ Error inesperado: {type(exc).__name__}: {exc}")
+        return False
+    print(f"  ✔ Responde: {out.get('saludo')}")
+    return True
 
 
 def main() -> int:
-    print(f"Proveedor: {llm.describe()}  ·  DEMO_MODE={config.DEMO_MODE}")
-    if not llm.available():
-        var = "OPENAI_API_KEY" if config.LLM_PROVIDER == "openai" else "ANTHROPIC_API_KEY"
-        print(f"✘ Falta {var} en el archivo .env (cp .env.example .env y pega tu clave).")
-        return 1
-    try:
-        out = llm.ask_json("Responde solo con el JSON pedido.",
-                           "Devuelve ok=true y un saludo de una línea para un equipo en una hackatón en Concepción.",
-                           SCHEMA, max_tokens=2000)
-    except llm.LLMError as exc:
-        print(f"✘ {exc}")
-        return 1
-    except Exception as exc:
-        print(f"✘ Error inesperado: {type(exc).__name__}: {exc}")
-        return 1
-    print(f"✔ La clave funciona. Respuesta del modelo: {out.get('saludo')}")
-    return 0
+    print(f"Fuentes: {config.FUENTES}  ·  DEMO_MODE={config.DEMO_MODE}  ·  solo local={config.LLM_SOLO_LOCAL}\n")
+    ok = True
+    cloud = config.LLM_PROVIDER
+    print(f"Proveedor principal: {llm.describe()}")
+    if cloud == "local":
+        print("  (es el mismo modelo local; se prueba abajo)")
+    elif not llm._configured(cloud):
+        var = "OPENAI_API_KEY y OPENAI_MODEL" if cloud == "openai" else "ANTHROPIC_API_KEY"
+        print(f"  ✘ Falta {var} en .env (cp .env.example .env y pega tu clave).")
+        ok = False
+    else:
+        ok = _try(cloud) and ok
+
+    print(f"\nModelo local: {config.LOCAL_LLM_URL} · {config.LOCAL_LLM_MODEL or '(sin LOCAL_LLM_MODEL)'}")
+    if not config.LOCAL_LLM_MODEL:
+        print("  – Sin modelo local: los roles sensibles usarán solo reglas.")
+    else:
+        up, why = llm.ping_local()
+        print(f"  {'✔' if up else '✘'} {why}")
+        ok = (_try("local") if up else False) and ok
+
+    print("\nRol             sensible  proveedor")
+    for r in llm.policy():
+        print(f"  {r['rol']:<14} {'sí' if r['sensible'] else 'no':<9} {r['proveedor'] or 'reglas (sin modelo)'}")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

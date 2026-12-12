@@ -51,12 +51,12 @@ def draft(finding: dict, polish: bool = True) -> dict:
     out["asunto"] = first.removeprefix("Asunto: ").strip()
     out["cuerpo"] = rest.strip()
     out["redaccion"] = "plantilla"
-    if polish and llm.available():
+    if polish and llm.available("eliminacion"):
         try:
             res = llm.ask_json(SYSTEM, json.dumps({"borrador": text, "hallazgo": finding}, ensure_ascii=False),
-                               SCHEMA, max_tokens=4000)
+                               SCHEMA, max_tokens=4000, role="eliminacion")
             if res:
-                out.update(asunto=res["asunto"], cuerpo=res["cuerpo"], redaccion=f"llm ({llm.describe()})")
+                out.update(asunto=res["asunto"], cuerpo=res["cuerpo"], redaccion=f"llm ({llm.describe("eliminacion")})")
         except Exception as exc:
             log.warning("Redacción con LLM falló, uso plantilla: %s", exc)
     return out

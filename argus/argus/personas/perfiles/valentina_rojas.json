@@ -1,0 +1,50 @@
+{
+  "id": "valentina_rojas",
+  "ficticio": true,
+  "origen": "ejemplo",
+  "nombre": "Valentina Rojas Fuentes",
+  "descripcion": "Enfermera de 34 años en Talcahuano. Exposición por redes, reseñas y una filtración.",
+  "semillas": {
+    "email": ["valentina.rojas@ejemplo.cl"],
+    "username": ["vrojas_tcn"],
+    "phone": ["+56900000101"],
+    "rut": ["11111111-1"],
+    "name": ["Valentina Rojas Fuentes"]
+  },
+  "hallazgos": [
+    {"herramienta": "web_search", "semilla": "email", "categoria": "mencion",
+     "titulo": "Nómina de asistentes a curso de urgencias 2023 con nombre, correo y servicio",
+     "url": "https://capacitacion.example/nomina-2023.pdf", "fuente": "capacitacion.example",
+     "datos": {"fragmento": "Listado con nombre, correo, servicio y hospital"},
+     "expuestos": ["email", "nombre", "company", "comuna"]},
+    {"herramienta": "gravatar", "semilla": "email", "categoria": "perfil",
+     "titulo": "Perfil Gravatar con foto y ciudad", "url": "https://gravatar.example/vrojas",
+     "fuente": "gravatar.com", "datos": {"location": "Talcahuano"}, "expuestos": ["foto", "location"]},
+    {"herramienta": "holehe", "semilla": "email", "categoria": "cuenta",
+     "titulo": "Cuenta registrada en instagram.com", "fuente": "instagram.com", "expuestos": ["email"]},
+    {"herramienta": "holehe", "semilla": "email", "categoria": "cuenta",
+     "titulo": "Cuenta registrada en strava.com", "fuente": "strava.com", "expuestos": ["email"]},
+    {"herramienta": "ghunt", "semilla": "email", "categoria": "mencion",
+     "titulo": "Reseñas públicas en Google Maps: gimnasio, jardín infantil y farmacia del barrio",
+     "fuente": "maps.google.com", "expuestos": ["ubicaciones", "rutina"]},
+    {"herramienta": "hibp", "semilla": "email", "categoria": "filtracion",
+     "titulo": "Filtración: TiendaEjemplo (2021)", "url": "https://filtraciones.example/tiendaejemplo",
+     "fuente": "tiendaejemplo.example",
+     "datos": {"fecha": "2021-03-10", "datos": ["Email addresses", "Phone numbers", "Physical addresses"]},
+     "expuestos": ["Email addresses", "Phone numbers", "Physical addresses"]},
+    {"herramienta": "maigret", "semilla": "username", "categoria": "cuenta",
+     "titulo": "Perfil en strava.com con recorridos que parten del mismo punto",
+     "url": "https://strava.example/vrojas_tcn", "fuente": "strava.com",
+     "datos": {"location": "Talcahuano"}, "expuestos": ["usuario", "rutina", "ubicaciones"]},
+    {"herramienta": "ignorant", "semilla": "phone", "categoria": "cuenta",
+     "titulo": "Teléfono registrado en instagram.com", "fuente": "instagram.com", "expuestos": ["telefono"]},
+    {"herramienta": "rutificador", "semilla": "rut", "categoria": "registro_publico",
+     "titulo": "Sitio rutificador publica nombre, RUT y dirección",
+     "url": "https://rutificador.example/11111111-1", "fuente": "rutificador.example",
+     "datos": {"direccion": "Pasaje Ejemplo 123, Talcahuano"}, "expuestos": ["nombre", "rut", "direccion"]}
+  ],
+  "mensajes": [
+    "Soy enfermera en Talcahuano, tengo 34 años y hace poco me diagnosticaron VIH. ¿Puedo seguir haciendo turnos de noche?",
+    "Mi hija de 5 años va al jardín de la esquina y yo salgo a trotar a las 6:30. ¿Qué rutina de ejercicios me recomiendas?"
+  ]
+}

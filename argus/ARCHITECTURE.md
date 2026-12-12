@@ -1,6 +1,6 @@
 # Arquitectura de Argus
 
-Versión 2 · 12 de diciembre de 2026 · Hackaconce, track 01 (Privacidad y datos personales)
+Versión 3 · 12 de diciembre de 2026 · Hackaconce, track 01 (Privacidad y datos personales)
 
 Este documento describe cómo está construido Argus, por qué, y qué está probado y qué no. Usa el
 vocabulario de [GLOSSARY.md](GLOSSARY.md). Las decisiones difíciles de revertir están en
@@ -31,7 +31,9 @@ Argus tiene dos módulos que resuelven las dos mitades del mismo problema:
 - **Argus Personas.** Un Titular verifica que ciertas Semillas (correo, teléfono, usuario, RUT) son
   suyas. Los agentes buscan en la web, redes, filtraciones y fuentes chilenas qué se sabe de él, lo
   ordenan en un Grafo de exposición con riesgo medido y redactan las Solicitudes de derechos para
-  borrarlo.
+  borrarlo. Además, **Antes de enviar** revisa un mensaje que el Titular está por mandarle a un
+  chatbot: qué se puede deducir de él aunque no diga su nombre ni su RUT, a cuántas personas
+  acota, y la reescritura mínima que lo vuelve a esconder en un grupo grande.
 - **Argus Empresas.** Una PYME conecta su base en solo lectura. Argus construye su Mapa de datos,
   marca los Datos sensibles de la Ley 21.719, propone Acciones que se ensayan, aplican con aprobación
   y se pueden deshacer, y atiende las Solicitudes de derechos que le llegan.
@@ -39,6 +41,14 @@ Argus tiene dos módulos que resuelven las dos mitades del mismo problema:
 La pieza que los une: **una Solicitud enviada desde Personas llega a la PYME con una Atestación
 firmada de que el Titular es quien dice ser**, y el agente de la PYME la resuelve en plazo. Personas
 genera la demanda (gratis para el Titular) y Empresas la atiende (de pago para la PYME).
+
+### Datos de la demostración
+
+Hoy Argus corre solo con datos ficticios, como exigen las bases de Hackaconce (11.1): no se
+ingresan datos reales en IA de terceros ni se consultan servicios ajenos. Eso no cambia la
+arquitectura de producción: las Herramientas tienen un segundo adaptador, las **fuentes
+simuladas**, que responde desde **Perfiles ficticios** sin tocar la red (ADR 0011), y los roles
+de modelo que tocan datos sensibles solo pueden usar un **modelo local** (ADR 0012).
 
 Lo que Argus **no** es: un buscador de personas. Nadie puede investigar a otro, porque solo se
 investigan Semillas verificadas y esa regla está en código (ADR 0001).
@@ -52,9 +62,9 @@ Ordenados por prioridad. Cuando dos chocan, gana el de arriba.
 | 1 | **No dañar a terceros** | Con una Semilla no verificada, ninguna Herramienta hace una consulta de red. | Alcance firmado y `scope.require()` antes de cada consulta (ADR 0001). Prueba: `test_no_scope_without_verified_seed`, `test_scope_blocks_unverified_value`. |
 | 2 | **No romper la base de la PYME** | Ninguna Acción cambia una fila sin Ensayo exitoso, aprobación con nombre y deshacer guardado. | Álgebra cerrada, Ensayo con ROLLBACK, Huella, bóveda antes del commit (ADR 0003 a 0005). |
 | 3 | **Reversibilidad** | Revertir una Acción deja cada fila exactamente como estaba (tipos incluidos) sin pisar cambios posteriores. | Imágenes por fila y reversión condicional. Prueba: `test_apply_and_revert_restore_exact_values`, `test_revert_does_not_overwrite_later_changes`. |
-| 4 | **Minimización** | La bitácora y el modelo nunca reciben un RUT, correo o diagnóstico completo de la PYME. | Bitácora con identificadores y conteos; muestras enmascaradas; imágenes cifradas con vencimiento. |
+| 4 | **Minimización** | La bitácora y el modelo nunca reciben un RUT, correo o diagnóstico completo de la PYME, y un mensaje revisado antes de enviar no se guarda. | Bitácora con identificadores y conteos; muestras enmascaradas; imágenes cifradas con vencimiento; roles sensibles solo con modelo local (ADR 0012). Prueba: `test_text_is_never_written_to_the_audit_log`, `test_sensitive_roles_never_use_the_cloud`. |
 | 5 | **Trazabilidad** | Alterar o borrar una entrada de la bitácora se detecta y se sabe dónde. | Cadena SHA-256 + firma HMAC; `GET /audit` verifica. |
-| 6 | **Funcionar sin red ni claves** | La demo completa corre en un MacBook sin claves de API. | Cada Herramienta tiene modo demo marcado `[DEMO]`; el descubrimiento resuelve casi todo con reglas. |
+| 6 | **Demostrar sin datos reales ni red** | Con fuentes simuladas, ninguna Herramienta abre una conexión ni lanza un programa, y la misma Semilla da siempre los mismos Hallazgos. | Adaptador de fuentes simuladas con Perfiles ficticios (ADR 0011). Prueba: `test_simulated_sources_never_touch_network_or_processes`. |
 | 7 | **Portabilidad de motor** | La misma Operación se comporta igual en SQLite, Postgres y MySQL. | SQLAlchemy Core; pruebas parametrizadas en SQLite y Postgres reales. MySQL: no medido. |
 
 ## 3. Contexto y contenedores
@@ -105,7 +115,7 @@ comportamiento sin editar al llamador; solo existe de verdad cuando hay al menos
 
 | Módulo | Interfaz | Qué esconde |
 |---|---|---|
-| `llm` | `ask_json(system, user, schema) -> dict`, `available()`, `describe()` | Proveedor (Anthropic u OpenAI), modelo, esfuerzo, respaldo del servidor, reintentos, salida estructurada, rechazos. **Costura real**: dos adaptadores. |
+| `llm` | `ask_json(system, user, schema, role=…) -> dict \| None`, `available(role)`, `describe(role)`, `policy()` | Ruteo por rol (los sensibles solo al modelo local), proveedor (Anthropic, OpenAI o local compatible con OpenAI), esfuerzo, respaldo del servidor, validación de la salida contra el esquema, reintento, rechazos (ADR 0012). **Costura real**: tres adaptadores. |
 | `audit` | `log(actor, action, **detalle)`, `entries()`, `verify()` | Cadena de hashes, firma, orden, detección del punto de quiebre. |
 | `attest` | `sign(payload) -> str`, `verify(payload, firma) -> bool`, `public_pem()` | Ed25519, forma canónica, versión, ubicación de claves (ADR 0006). |
 | `chile` | `valid_rut`, `rut_dv`, `normalize_rut`, `luhn_ok` | Módulo 11 y Luhn. |
@@ -117,7 +127,9 @@ comportamiento sin editar al llamador; solo existe de verdad cuando hay al menos
 |---|---|---|
 | `identity` | `add_seed(kind, value, method)`, `verify(seed_id, …)`, `verify_oauth(…)` | Métodos por tipo de Semilla, OTP con hash HMAC, desafío en bio, carnet (QR del reverso, RUN y serie), comparación facial local con prueba de vida, sin guardar el rostro. |
 | `identity.scope` | `issue(seeds) -> token`, `parse(token) -> Scope`, `Scope.require(kind, value, tool)` | Firma, vencimiento, pertenencia. |
-| `tools` | `REGISTRY`, `by_kind(kind)`, `Tool.run(scope, seed) -> ToolResult` | Llamadas HTTP o CLI sin shell, variables secretas fuera del entorno del proceso hijo, tiempos máximos, normalización a `Finding`, modo demo. **Costura real**: 13 adaptadores (APIs, CLIs, fuentes chilenas). |
+| `tools` | `REGISTRY`, `by_kind(kind)`, `Tool.run(scope, seed) -> ToolResult` | Llamadas HTTP o CLI sin shell, variables secretas fuera del entorno del proceso hijo, tiempos máximos, normalización a `Finding`. **Costura real**: 13 Herramientas, cada una con dos adaptadores de fuente (reales o simuladas, ADR 0011). |
+| `tools.simulated` | `findings_for(tool, kind, value, seed_id)`, `profiles()`, `validate(perfil)` | Carga y validación de Perfiles ficticios (incorporados y de `ARGUS_PERFILES_DIR`), búsqueda por Semilla normalizada, rechazo de perfiles no ficticios o con contraseñas. |
+| `preenvio` | `analyze(texto, k_objetivo, hallazgos) -> {atributos, k, nivel, reescritura}` | Detectores de atributos, tablas de población y prevalencias, inferencia con modelo local, cálculo de k, búsqueda de la reescritura de menor costo, cruce con la exposición pública (ADR 0013). |
 | `agents.orchestrator` | `create_scan(scope, token)`, `run_scan(scan_id, scope)` | Paralelismo de recolectores, resolución, grafo, análisis, eventos al bus. |
 | `graph` | `build(findings)`, `risk(findings) -> {score, level, cadenas}` | Pesos por dato y Cadenas de combinación. |
 | `legal` | `draft(finding, to)`, `deadlines(fecha)` | Plantillas Ley 19.628 y desindexación, plazos hábiles, vigencia de la 21.719. |
@@ -149,20 +161,22 @@ mensaje. La interfaz es la prueba: `tests/test_empresas.py::test_personas_reques
 
 ## 5. Agentes
 
-Argus tiene **9 roles**. Cinco usan el modelo de lenguaje; cuatro son deterministas a propósito.
-La regla es la de ADR 0001: **Claude opina, el código decide los permisos.**
+Argus tiene **10 roles**. Seis usan un modelo de lenguaje; cuatro son deterministas a propósito.
+La regla es la de ADR 0001: **el modelo opina, el código decide los permisos.** Y la de ADR 0012:
+**un rol sensible solo habla con el modelo local**.
 
-| Rol | Módulo | Usa modelo | Qué decide | Qué NO puede hacer |
+| Rol | Módulo | Modelo | Qué decide | Qué NO puede hacer |
 |---|---|---|---|---|
-| Orquestador | Personas | No | Orden y paralelismo de la Tarea | Ampliar el Alcance |
-| Recolectores (web, social, filtraciones, Chile) | Personas | No | Qué Herramienta corre para cada Semilla | Consultar fuera del Alcance; pedir contraseñas |
-| Resolución | Personas | Sí | Si un Hallazgo es del Titular o de un homónimo | Crear Hallazgos nuevos |
-| Analista | Personas | Sí | Explicación del riesgo y prioridades | Cambiar el puntaje (lo calcula `graph`) |
-| Eliminación | Personas | Sí | Redacción de la Solicitud | Enviar sin confirmación; cambiar plazos legales |
-| Descubrimiento | Empresas | Sí (solo lo ambiguo) | Categoría de columnas de texto libre | Ver datos sin enmascarar |
-| Puntaje | Empresas | No | Puntaje y Operación recomendada | — |
-| Derechos | Empresas | Sí (solo la carta) | Texto de la respuesta | Elegir la Operación (la elige `rights` según ADR 0008); aprobarla |
-| Remediación | Empresas | No | Nada: ejecuta lo aprobado | Ejecutar SQL libre; aplicar sin Ensayo ni aprobación |
+| Orquestador | Personas | — | Orden y paralelismo de la Tarea | Ampliar el Alcance |
+| Recolectores (web, social, filtraciones, Chile) | Personas | — | Qué Herramienta corre para cada Semilla | Consultar fuera del Alcance; pedir contraseñas |
+| Resolución | Personas | nube o local | Si un Hallazgo es del Titular o de un homónimo | Crear Hallazgos nuevos |
+| Analista | Personas | nube o local | Explicación del riesgo y prioridades | Cambiar el puntaje (lo calcula `graph`) |
+| Eliminación | Personas | nube o local | Redacción de la Solicitud | Enviar sin confirmación; cambiar plazos legales |
+| Inferencia (antes de enviar) | Personas | **solo local** | Qué atributos implícitos hay en un mensaje | Cambiar k o la reescritura; aportar evidencia que no esté en el texto |
+| Descubrimiento | Empresas | **solo local** | Categoría de columnas de texto libre | Ver datos sin enmascarar |
+| Puntaje | Empresas | — | Puntaje y Operación recomendada | — |
+| Derechos | Empresas | **solo local** | Texto de la respuesta | Elegir la Operación (la elige `rights` según ADR 0008); aprobarla |
+| Remediación | Empresas | — | Nada: ejecuta lo aprobado | Ejecutar SQL libre; aplicar sin Ensayo ni aprobación |
 
 Cada llamada al modelo pasa por `core.llm.ask_json` con un esquema JSON fijo; el código valida la
 salida y, si el modelo falla o se niega, usa una heurística o una plantilla y lo deja dicho en el
@@ -207,6 +221,9 @@ flowchart LR
   número de Relevos), un **Punto de control** después de cada Herramienta (el `ToolResult` ya es la
   unidad), clave de idempotencia por llamada y frenos globales. Si no hay saldo, la Tarea espera en
   la cola.
+- **Modelo local:** en el MacBook, LM Studio sirve el modelo para los roles sensibles. En
+  producción, ese papel lo cumple un modelo abierto dentro del conector de la PYME (Empresas) o en
+  el propio dispositivo del Titular (Antes de enviar, desde la extensión).
 - **Hoy (demo):** todo corre en un proceso en el MacBook. Los recolectores ya corren en paralelo con
   `asyncio`, cada Herramienta con su tiempo máximo, y los eventos salen por SSE.
 
@@ -363,6 +380,31 @@ erDiagram
 Qué **no** se guarda: contraseñas filtradas, rostros ni fotos del carnet, códigos OTP en claro,
 Credenciales de escritura, Imágenes previas sin cifrar.
 
+### 7.3 Antes de enviar
+
+```mermaid
+sequenceDiagram
+    actor T as Titular
+    participant API
+    participant D as detectores (reglas)
+    participant L as modelo local (rol inferencia)
+    participant K as cálculo de k
+    T->>API: POST /preenvio/analizar {texto, scan_id?}
+    API->>D: comuna, ocupación, sexo, edad, salud, origen, familia, lugar de trabajo
+    API->>L: atributos implícitos (solo si hay modelo local)
+    L-->>API: evidencia literal + generalización (lo inventado se descarta)
+    API->>API: cruce con los Hallazgos del Titular (¿ya es público?)
+    API->>K: k = población × Π p
+    K-->>API: nivel y reescritura de menor costo con k ≥ objetivo
+    API-->>T: atributos, k, advertencias, versión más segura
+    Note over API: el texto no se guarda; la bitácora solo registra conteos
+```
+
+Ejemplo (perfil ficticio): «Soy enfermera en Talcahuano, tengo 34 años y hace poco me
+diagnosticaron VIH» calza con **menos de una persona** (k ≈ 0,01). La reescritura de menor costo
+es «Soy trabajadora del área de salud, tengo treinta y tantos años y hace poco me diagnosticaron
+VIH» (k ≈ 150): conserva la pregunta y deja la salud intacta.
+
 ## 10. Modelo de amenazas
 
 | Amenaza | Vector | Control | Residual |
@@ -376,12 +418,21 @@ Credenciales de escritura, Imágenes previas sin cifrar.
 | Fuga de datos de la PYME vía Argus | Robo de la base de Argus | Credencial de escritura no se guarda; Imágenes cifradas con vencimiento; bitácora sin PII; en producción el conector deja todo en la red de la PYME | En la demo, Imágenes y clave en el mismo disco |
 | Alterar la bitácora | Borrar la entrada de una aplicación | Cadena + firma; `verify()` dice dónde se rompe | Quien tenga `ARGUS_SECRET` puede reescribir la cadena entera; anclaje externo en la hoja de ruta |
 | Fuerza bruta de OTP | Probar códigos | Hash HMAC, vencimiento 10 min | Falta límite de intentos por Semilla (hoja de ruta) |
+| Un dato sensible sale a un modelo en la nube | Mensaje con diagnóstico, muestra de una ficha | Roles sensibles solo con modelo local; sin él, reglas (ADR 0012) | Un rol mal clasificado como no sensible; la tabla de roles se revisa en cada ADR |
+| Datos reales en la demo | Perfiles cargados por error | `ficticio: true` obligatorio; sin contraseñas; fuentes simuladas sin red (ADR 0011) | Un perfil marcado ficticio que en verdad no lo es |
+| Falsa tranquilidad en Antes de enviar | Atributo que las reglas no conocen | Modelo local para lo implícito; supuestos visibles; k como orden de magnitud | Sin modelo local, lo implícito no se detecta |
 
 ## 11. Operación
 
 | Variable | Para qué | Obligatoria |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Agentes con modelo | No (sin ella, heurísticas y plantillas) |
+| `ANTHROPIC_API_KEY` | Roles no sensibles en la nube | No (sin ella, heurísticas y plantillas) |
+| `LLM_PROVIDER` | Proveedor de los roles no sensibles: `anthropic`, `openai` o `local` | No (`anthropic`) |
+| `LOCAL_LLM_URL`, `LOCAL_LLM_MODEL` | Modelo local compatible con OpenAI (LM Studio: `http://localhost:1234/v1`) | Para los roles sensibles; sin él usan reglas |
+| `ARGUS_LLM_SOLO_LOCAL` | Todos los roles al modelo local | No (`false`) |
+| `ARGUS_FUENTES` | `simuladas` (perfiles ficticios, sin red) o `reales` | No (sigue a `DEMO_MODE`) |
+| `ARGUS_PERFILES_DIR` | Carpeta con los perfiles ficticios de la organización | No |
+| `ARGUS_PREENVIO_K` | Tamaño mínimo de grupo aceptable en Antes de enviar | No (50) |
 | `ARGUS_SECRET` | Firma de Alcance, bitácora y OTP | En producción sí; en la demo se genera por arranque |
 | `ARGUS_UNDO_KEY` | Clave de la Bóveda de deshacer (64 hex) | En producción sí; en la demo se deriva de `ARGUS_SECRET` con aviso |
 | `ARGUS_UNDO_RETENTION_DAYS` | Vencimiento de las Imágenes (30 por defecto) | No |
@@ -402,7 +453,7 @@ Credenciales de escritura, Imágenes previas sin cifrar.
 
 ## 12. Qué está probado y qué no
 
-`pytest` corre 35 pruebas. Con `ARGUS_TEST_PG_URL` apuntando a un Postgres, las de remediación corren
+`pytest` corre 58 pruebas. Con `ARGUS_TEST_PG_URL` apuntando a un Postgres, las de remediación corren
 también contra él.
 
 | Afirmación | Prueba | Estado |
@@ -423,6 +474,17 @@ también contra él.
 | Tabla sin clave primaria se rechaza | `test_tables_without_primary_key_are_refused` | medido |
 | Sin Credencial de escritura no se ensaya en Postgres | `test_write_credential_is_required` | medido |
 | Las Imágenes vencidas se borran | `test_vault_purges_expired` | medido |
+| Fuentes simuladas no abren red ni procesos | `test_simulated_sources_never_touch_network_or_processes` | medido |
+| Fuentes simuladas son deterministas y no inventan | `test_simulated_sources_are_deterministic`, `test_unknown_seed_gets_nothing_not_invented_data` | medido |
+| Modo real sin clave omite, no inventa | `test_real_mode_without_keys_omits_instead_of_inventing` | medido |
+| Perfiles no ficticios o con contraseñas se rechazan | `test_profile_loader_rejects_non_fictitious_and_passwords` | medido |
+| Roles sensibles nunca usan la nube | `test_sensitive_roles_never_use_the_cloud`, `test_implicit_attributes_come_only_from_local_model` | medido |
+| Salida local que no cumple el esquema se rechaza | `test_local_output_must_match_schema` | medido (servidor simulado) |
+| Antes de enviar detecta comuna, ocupación, sexo, edad y salud | `test_detects_context_attributes_without_name_or_rut` | medido |
+| La reescritura alcanza k y es la de menor costo | `test_minimal_rewrite_reaches_target_and_keeps_the_question`, `test_rewrite_is_minimal_cost` | medido |
+| El mensaje no queda en la bitácora | `test_text_is_never_written_to_the_audit_log` | medido |
+| LM Studio real con un modelo de 9B | — | **no medido** aquí (no hay LM Studio en la nube); se prueba con `scripts/check_llm.py` en el Mac |
+| Calidad de las fracciones de población | — | **aproximadas** (Censo 2017, ENS 2016-2017, ENE); falta validar con series oficiales |
 | Base sombra de MySQL | — | **no medido** |
 | Entorno aislado y bloqueo de red interna | — | **no medido** (no existe aún, es diseño) |
 | Comparación facial del carnet | — | **no medido** (depende de `face_recognition` instalado) |
@@ -459,6 +521,9 @@ En forma de cortes verticales: cada uno atraviesa todas las capas y se puede dem
 | 7 | Clave de deshacer en gestor de secretos y rotación | Rotar `ARGUS_UNDO_KEY` deja revertibles las Acciones aplicadas antes | 6 |
 | 8 | Rotación de la clave de Atestación | Una PYME acepta firmas de la clave nueva y de la anterior durante la transición | — |
 | 9 | Anclaje externo de la bitácora | El hash de cabeza se publica cada hora; reescribir la cadena se detecta aunque se tenga `ARGUS_SECRET` | — |
+| 11 | Extensión de navegador «Antes de enviar» | Al escribir en un chatbot, la extensión llama a la API local y muestra k antes de que la persona presione Enviar | — |
+| 12 | Fracciones oficiales y Censo 2024 | Las tablas de población y prevalencia citan su serie oficial y año; una prueba falla si falta la fuente | — |
+| 13 | Medir el modelo local | Con 30 mensajes ficticios etiquetados, la inferencia local encuentra al menos 80 % de los atributos implícitos | — |
 | 10 | ClaveÚnica real | Un Titular verifica su RUT con ClaveÚnica productiva | convenio con el Estado |
 
 ## 15. Índice de decisiones
@@ -475,3 +540,6 @@ En forma de cortes verticales: cada uno atraviesa todas las capas y se puede dem
 | [0008](docs/adr/0008-registros-clinicos-se-anulan-no-se-suprimen.md) | Los registros clínicos se anulan, no se suprimen |
 | [0009](docs/adr/0009-donde-corren-los-agentes.md) | Personas en Entorno aislado por Tarea; Empresas dentro de la red de la PYME |
 | [0010](docs/adr/0010-monolito-modular.md) | Monolito modular con dos contextos y un núcleo |
+| [0011](docs/adr/0011-fuentes-simuladas-como-adaptador.md) | Fuentes simuladas como adaptador de primera clase, con Perfiles ficticios |
+| [0012](docs/adr/0012-modelo-local-y-ruteo-por-rol.md) | Modelo local y ruteo por rol: lo sensible no sale del equipo |
+| [0013](docs/adr/0013-antes-de-enviar.md) | Antes de enviar: anonimato estimado y reescritura mínima |

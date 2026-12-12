@@ -37,10 +37,6 @@ class Holehe(CliTool):
                         source=s, url=f"https://{s}" if "." in s else "", exposed=["email"])
                 for s in dict.fromkeys(sites)]
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "cuenta", f"Cuenta registrada en {s}", seed_id, kind,
-                        source=s, url=f"https://{s}", exposed=["email"])
-                for s in ("spotify.com", "instagram.com", "duolingo.com", "pinterest.com")]
 
 
 class Ignorant(CliTool):
@@ -61,9 +57,6 @@ class Ignorant(CliTool):
         return [Finding(self.name, "cuenta", f"Teléfono registrado en {s}", seed_id, kind,
                         source=s, exposed=["telefono"]) for s in dict.fromkeys(sites)]
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "cuenta", "Teléfono registrado en instagram.com", seed_id, kind,
-                        source="instagram.com", exposed=["telefono"])]
 
 
 class Maigret(CliTool):
@@ -96,10 +89,6 @@ class Maigret(CliTool):
                                data=ids, exposed=["usuario", *ids.keys()]))
         return out
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "cuenta", f"Perfil en {s}", seed_id, kind,
-                        url=f"https://{s}/{value}", source=s, exposed=["usuario"])
-                for s in ("reddit.com", "instagram.com", "chess.com")]
 
 
 class Sherlock(CliTool):
@@ -124,9 +113,6 @@ class Sherlock(CliTool):
                                      kind, url=url, source=clip(site, 60), exposed=["usuario"]))
         return found
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "cuenta", "Usuario existe en Steam", seed_id, kind,
-                        url=f"https://steamcommunity.com/id/{value}", source="Steam", exposed=["usuario"])]
 
 
 class GHunt(CliTool):
@@ -158,9 +144,6 @@ class GHunt(CliTool):
                                seed_id, kind, source="maps.google.com", exposed=["ubicaciones", "rutina"]))
         return out
 
-    def demo(self, kind, value, seed_id):
-        return [Finding(self.name, "mencion", "Reseñas públicas en Google Maps (gimnasio, clínica, café)",
-                        seed_id, kind, source="maps.google.com", exposed=["ubicaciones", "rutina"])]
 
 
 class TheHarvester(CliTool):
