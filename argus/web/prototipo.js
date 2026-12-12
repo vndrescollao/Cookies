@@ -1017,29 +1017,29 @@
   // solo viven en este navegador (localStorage) y sirven para elegir las herramientas.
   const PREG = {
     quien: { t: "¿Para quién es Argus hoy?", tipo: "uno", ops: [
-      ["pyme", "Para mi negocio", "Una PYME, consulta, tienda o emprendimiento que guarda datos de clientes, pacientes o trabajadores."],
-      ["persona", "Para mí", "Quiero cuidar mis propios datos personales."]] },
+      ["pyme", "Para mi negocio", "PYME, consulta, tienda o emprendimiento"],
+      ["persona", "Para mí", "Mis propios datos"]] },
     rubro: { t: "¿A qué se dedica tu negocio?", tipo: "uno", ops: [
-      ["salud", "Salud", "Clínica, consulta, dental, kinesiología, farmacia, laboratorio."],
-      ["comercio", "Comercio", "Tienda física u online, distribuidora, restaurante."],
-      ["servicios", "Servicios profesionales", "Contabilidad, abogados, inmobiliaria, recursos humanos."],
-      ["educacion", "Educación", "Colegio, jardín, preuniversitario, academia."],
+      ["salud", "Salud", "Clínica, consulta, farmacia"],
+      ["comercio", "Comercio", "Tienda, distribuidora, restaurante"],
+      ["servicios", "Servicios profesionales", "Contabilidad, abogados, inmobiliaria"],
+      ["educacion", "Educación", "Colegio, jardín, academia"],
       ["otro", "Otro rubro", ""]] },
     donde: { t: "¿Dónde guardas los datos de tus clientes?", tipo: "varios", ops: [
-      ["nube", "En la nube", "Planillas o carpetas en Google Drive, OneDrive o Dropbox."],
-      ["software", "En un programa de agenda, ventas o facturación", "Un sistema en línea que te arrienda un proveedor."],
-      ["base", "En una base de datos propia", "MySQL, PostgreSQL, SQL Server, Access o un sistema hecho a medida."],
-      ["archivos", "En archivos en el computador", "Excel, Word o PDF guardados en el equipo o en un pendrive."],
-      ["papel", "En papel", "Fichas, cuadernos, carpetas o formularios impresos."]] },
+      ["nube", "En la nube", "Drive, OneDrive o Dropbox"],
+      ["software", "En un programa de agenda o ventas", "Un sistema de un proveedor"],
+      ["base", "En una base de datos propia", "MySQL, PostgreSQL, SQL Server"],
+      ["archivos", "En archivos en el computador", "Excel, Word o PDF"],
+      ["papel", "En papel", "Fichas, cuadernos, carpetas"]] },
     cuantos: { t: "¿Cuántas personas hay en tus registros?", tipo: "uno", ops: [
       ["100", "Menos de 100", ""], ["1000", "Entre 100 y 1.000", ""], ["10000", "Entre 1.000 y 10.000", ""], ["mas", "Más de 10.000", ""]] },
     canal: { t: "¿Cómo prefieres trabajar con Argus?", tipo: "uno", ops: [
-      ["chat", "Por chat, desde el celular", "Mandas tus archivos por mensaje y recibes todo corregido."],
-      ["panel", "En este panel, desde el computador", "Ves el detalle de cada hallazgo y eliges qué hacer."]] },
+      ["chat", "Por chat, desde el celular", ""],
+      ["panel", "En este panel, desde el computador", ""]] },
     preocupa: { t: "¿Qué te preocupa más?", tipo: "varios", ops: [
-      ["mensajes", "Lo que comparto en chatbots o mensajes", "Que alguien deduzca quién soy aunque no ponga mi nombre."],
-      ["rastro", "Lo que internet sabe de mí", "Datos míos publicados en sitios, registros o redes."],
-      ["empresas", "Lo que una empresa guarda de mí", "Quiero saber qué datos tienen y pedir que los borren."]] },
+      ["mensajes", "Lo que comparto en chatbots o mensajes", ""],
+      ["rastro", "Lo que internet sabe de mí", ""],
+      ["empresas", "Lo que una empresa guarda de mí", ""]] },
   };
   const FLUJO = { pyme: ["quien", "rubro", "donde", "cuantos", "canal"], persona: ["quien", "preocupa"] };
   const Diag = {
@@ -1055,7 +1055,7 @@
         <h2 tabindex="-1" id="d-q">${q.t}</h2>
         <div class="resp" role="${q.tipo === "uno" ? "radiogroup" : "group"}">${q.ops.map(([id, t, d]) => `<label><input type="${q.tipo === "uno" ? "radio" : "checkbox"}" name="d-${k}" value="${id}" ${(q.tipo === "uno" ? val === id : val.includes(id)) ? "checked" : ""}><span><b>${t}</b>${d ? `<small>${d}</small>` : ""}</span></label>`).join("")}</div>
         <div class="row"><button class="btn pri" id="d-sig" ${(q.tipo === "uno" ? !val : !val.length) ? "disabled" : ""}>${this.i === fl.length - 1 && this.r.quien ? "Ver mi plan" : "Siguiente"}</button>${this.i > 0 ? '<button class="btn" id="d-atras">Atrás</button>' : '<button class="btn" id="d-saltar">Saltar e ir directo a revisar</button>'}<span class="paso">${this.i + 1} de ${total}</span></div>
-        ${this.i === 0 ? '<p class="nota">Son preguntas sobre tu negocio y dónde guardas los datos, no sobre las personas. Las respuestas se quedan en este navegador.</p>' : ""}`;
+        ${this.i === 0 ? '<p class="nota">Las respuestas se quedan en este navegador.</p>' : ""}`;
       $$("input", el).forEach(inp => inp.onchange = () => {
         if (q.tipo === "uno") { this.r[k] = inp.value; if (k === "quien") this.r = { quien: inp.value }; }
         else this.r[k] = $$("input:checked", el).map(x => x.value);
@@ -1080,48 +1080,46 @@
       if (r.quien === "persona") return this.planPersona();
       const salud = r.rubro === "salud", edu = r.rubro === "educacion";
       const volumen = { 100: "menos de 100", 1000: "hasta 1.000", 10000: "hasta 10.000", mas: "más de 10.000" }[r.cuantos];
-      const frase = salud ? `Tu negocio es de salud: diagnósticos, tratamientos y medicamentos son datos sensibles, y tienes ${volumen} personas en tus registros. Es el caso que la Ley 21.719 cuida con más fuerza.`
-        : edu ? `Trabajas con datos de menores de edad, que la ley protege de forma especial, y tienes ${volumen} personas en tus registros.`
-        : `Tienes ${volumen} personas en tus registros. Lo más común en tu rubro son RUT, contactos y datos de pago mal guardados.`;
+      const frase = salud ? `Salud y ${volumen} personas: el caso que la Ley 21.719 cuida con más fuerza.`
+        : edu ? `Menores de edad y ${volumen} personas: la ley los protege de forma especial.`
+        : `${volumen[0].toUpperCase() + volumen.slice(1)} personas. Lo típico: RUT, contactos y pagos mal guardados.`;
       const cards = [];
       const d = r.donde || [];
       if (d.includes("nube")) cards.push(`<div class="card"><div class="row" style="justify-content:space-between"><h3>Conecta tu nube</h3><span class="tag">Simulado en la demo</span></div>
-        <p>Argus lee tus planillas en solo lectura, sin moverlas ni copiarlas. Puedes desconectarlo cuando quieras.</p>
+        <p>Solo lectura. Lo desconectas cuando quieras.</p>
         ${["Google Drive", "OneDrive", "Dropbox"].map(n => `<div class="conn"><span>${n}</span><button class="btn sm" data-conn="${n}">Conectar</button></div>`).join("")}</div>`);
       if (d.includes("software")) cards.push(`<div class="card"><div class="row" style="justify-content:space-between"><h3>Tu programa de agenda o ventas</h3><span class="tag">Guía</span></div>
-        <ol class="guia"><li>Entra al programa con tu usuario de administrador.</li><li>Busca «Exportar» o «Reportes» en la sección de clientes o pacientes.</li><li>Descarga la lista en Excel o CSV y súbela aquí o mándala por el chat.</li></ol>
-        <p class="mut">Cuando tu proveedor tenga integración, Argus se conecta directo.</p><div class="row"><button class="btn sm" data-ir="revisar">Subir la exportación</button></div></div>`);
+        <ol class="guia"><li>Entra como administrador.</li><li>Exporta clientes o pacientes a Excel o CSV.</li><li>Súbelo aquí o por el chat.</li></ol><div class="row"><button class="btn sm" data-ir="revisar">Subir la exportación</button></div></div>`);
       if (d.includes("base")) cards.push(`<div class="card full"><div class="row" style="justify-content:space-between"><h3>Conecta tu base de datos en solo lectura</h3><span class="tag">Simulado en la demo</span></div>
-        <p>Crea un usuario que solo pueda leer. Argus nunca guarda la clave de escritura: las correcciones se ensayan primero y puedes deshacerlas.</p>
+        <p>Con un usuario que solo puede leer.</p>
         <pre class="doc" style="max-height:none;padding:var(--sp3)">CREATE USER argus_lectura WITH PASSWORD '••••••••';
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
         <div class="form"><label>Motor<select><option>PostgreSQL</option><option>MySQL</option><option>SQL Server</option><option>SQLite</option></select></label><label>Servidor<input placeholder="ej. 10.0.0.5:5432"></label><label>Base<input placeholder="ej. clinica"></label><label>Usuario<input value="argus_lectura"></label></div>
         <div class="row"><button class="btn sm" data-conn="base">Probar conexión</button><button class="btn sm" data-ir="revisar">Usar la base de demo</button></div></div>`);
-      if (d.includes("archivos")) cards.push(`<div class="card"><div class="row" style="justify-content:space-between"><h3>Sube tus archivos</h3><span class="tag">Disponible</span></div>
-        <p>Excel, CSV, Word, PDF o texto. Te digo qué encontré y te los devuelvo corregidos.</p><div class="row"><button class="btn pri sm" data-ir="revisar">Subir archivos</button></div></div>`);
+      if (d.includes("archivos")) cards.push(`<div class="card"><div class="row" style="justify-content:space-between"><h3>Sube tus archivos</h3></div>
+        <p>Excel, CSV o texto. Te los devolvemos corregidos.</p><div class="row"><button class="btn pri sm" data-ir="revisar">Subir archivos</button></div></div>`);
       if (d.includes("papel")) cards.push(`<div class="card"><div class="row" style="justify-content:space-between"><h3>Tus registros en papel</h3><span class="tag">Guía</span></div>
-        <ol class="guia"><li>Guarda fichas y carpetas bajo llave, con una lista de quién puede abrirlas.</li><li>Digitaliza solo lo que usas seguido; lo demás, define cuánto tiempo guardarlo.</li><li>Sube fotos o escaneos: Argus los lee y te dice qué es sensible.</li></ol>
-        <p class="mut">La lectura de fotos (OCR) corre en el servidor de Argus; en esta demo usa la ficha de ejemplo, ya pasada a texto.</p><div class="row"><button class="btn sm" data-ej-ir="ficha">Ver la ficha de ejemplo</button></div></div>`);
+        <ol class="guia"><li>Fichas bajo llave, con lista de quién las abre.</li><li>Digitaliza solo lo que usas seguido.</li><li>Sube fotos: Argus marca lo sensible.</li></ol><div class="row"><button class="btn sm" data-ej-ir="ficha">Ver la ficha de ejemplo</button></div></div>`);
       const otras = [["Google Sheets", "Planillas en línea"], ["Correo", "Gmail u Outlook: adjuntos y contactos"], ["Agenda o reservas", "Software de horas y pacientes"], ["Punto de venta", "Caja, boletas y clientes"], ["Contabilidad o ERP", "Facturas, proveedores y trabajadores"], ["CRM", "Clientes y oportunidades"], ["Formularios web", "Lo que llega desde tu sitio"], ["Base de datos propia", "PostgreSQL, MySQL, SQL Server"]]
         .filter(([n]) => !(n === "Base de datos propia" && d.includes("base")));
       cards.push(`<div class="card full"><div class="row" style="justify-content:space-between"><h3>Conecta otras fuentes</h3><span class="tag">Simulado en la demo</span></div>
-        <p>Conecta todas las que uses: Argus las revisa juntas, en solo lectura, y las suma a tu documentación.</p>
+        <p>Todas las que uses, juntas y en solo lectura.</p>
         <div class="catalogo">${otras.map(([n, t]) => `<div class="conn"><span><b>${n}</b><small>${t}</small></span><button class="btn sm" data-conn="${n}">Conectar</button></div>`).join("")}</div>
         <form class="otra" id="d-otra"><label for="d-otra-n">¿Usas otra herramienta?</label><div class="row"><input id="d-otra-n" placeholder="Nombre del programa o servicio" autocomplete="off"><button class="btn sm" type="submit">Pedir conector</button></div><p class="mut" id="d-otra-r" aria-live="polite"></p></form></div>`);
       cards[r.canal === "chat" ? "unshift" : "push"](`<div class="card"><div class="row" style="justify-content:space-between"><h3>${r.canal === "chat" ? "Tu asistente por chat" : "También por chat"}</h3><span class="tag">$9.990 al mes</span></div>
-        <p>Protege los datos de tu negocio desde WhatsApp por $9.990 mensuales. Nosotros nos encargamos de la documentación.</p><div class="row"><button class="btn ${r.canal === "chat" ? "pri" : ""} sm" data-ir="asistente">Abrir el asistente</button></div></div>`);
+        <p>Mandas el archivo por chat y recibes todo corregido y documentado.</p><div class="row"><button class="btn ${r.canal === "chat" ? "pri" : ""} sm" data-ir="asistente">Abrir el asistente</button></div></div>`);
       el.innerHTML = `${this.cabeza()}
-        <p class="frase">${esc(frase)}</p><div class="herr">${cards.map((c, i) => i === 0 ? c.replace('<div class="card', '<div class="card pri-card').replace(/<span class="tag">[^<]*<\/span>/, '<span class="chip pri-chip">Empieza aquí</span>').replace('class="btn sm"', 'class="btn pri sm"') : c).join("")}</div>`;
+        <p class="frase">${esc(frase)}</p><div class="herr">${cards.map((c, i) => i === 0 ? c.replace('<div class="card', '<div class="card pri-card').replace(/<span class="tag">[^<]*<\/span>/, '<span class="chip pri-chip">Empieza aquí</span>').replace('class="btn sm"', 'class="btn pri sm"') : c).join("")}</div>${this.respuestas()}`;
       this.enlazar(el);
     },
     planPersona() {
       const el = $("#diag"), p = this.r.preocupa || [];
       const cards = [];
-      if (p.includes("mensajes")) cards.push(`<div class="card"><h3>Antes de enviar</h3><p>Pega lo que vas a mandar y te digo qué se deduce de ti y a cuántas personas te acota, con una versión que te vuelve a esconder.</p><div class="row"><button class="btn pri sm" data-ir="antes">Revisar un mensaje</button></div></div>`);
-      if (p.includes("rastro")) cards.push(`<div class="card"><h3>Tu rastro en internet</h3><p>Argus Personas busca lo publicado sobre ti, solo desde datos que pruebas que son tuyos (ClaveÚnica, código por correo o SMS), y pide que lo borren.</p><div class="row">${API.on ? '<a class="btn sm" href="/panel">Abrir Argus Personas</a>' : '<span class="tag">Disponible con el servidor de Argus</span>'}</div></div>`);
-      if (p.includes("empresas")) cards.push(`<div class="card full"><h3>Pide a una empresa tus datos</h3><p>Hoy la Ley 19.628 te da derecho a saber qué datos tiene una empresa sobre ti y a pedir que los corrija o borre. Desde octubre de 2027, la Ley 21.719 lo amplía. Te dejo la carta lista para completar.</p><div class="row"><button class="btn sm" id="d-carta">Descargar carta</button></div></div>`);
+      if (p.includes("mensajes")) cards.push(`<div class="card"><h3>Antes de enviar</h3><p>Qué se deduce de ti, y una versión más segura.</p><div class="row"><button class="btn pri sm" data-ir="antes">Revisar un mensaje</button></div></div>`);
+      if (p.includes("rastro")) cards.push(`<div class="card"><h3>Tu rastro en internet</h3><p>Buscamos lo publicado sobre ti y pedimos que lo borren.</p><div class="row">${API.on ? '<a class="btn sm" href="/panel">Abrir Argus Personas</a>' : '<span class="tag">Disponible con el servidor de Argus</span>'}</div></div>`);
+      if (p.includes("empresas")) cards.push(`<div class="card full"><h3>Pide a una empresa tus datos</h3><p>Carta lista para pedir acceso y eliminación (Ley 19.628).</p><div class="row"><button class="btn sm" id="d-carta">Descargar carta</button></div></div>`);
       el.innerHTML = `${this.cabeza()}
-        <div class="herr">${cards.join("")}</div>`;
+        <div class="herr">${cards.join("")}</div>${this.respuestas()}`;
       this.enlazar(el);
       $("#d-carta") && ($("#d-carta").onclick = () => {
         const f = blobFile("solicitud_de_acceso_y_eliminacion.txt", `Señores [nombre de la empresa]:\n\nEn ejercicio de los derechos que me otorga la Ley 19.628 sobre protección de la vida privada (artículo 12), solicito:\n\n1. Saber qué datos personales míos tienen, de dónde los obtuvieron y para qué los usan.\n2. Que eliminen los datos que no sean necesarios para una relación vigente conmigo.\n\nNombre: [tu nombre]\nRUT: [tu RUT]\nCorreo para la respuesta: [tu correo]\n\nPido respuesta dentro de los plazos legales.\n\n[Fecha y firma]\n\n(Modelo generado por Argus. Revísalo antes de enviarlo.)`);
@@ -1129,10 +1127,12 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
       });
     },
     cabeza() {
+      return `<div class="diag-top"><h2>Esto es lo que te recomiendo</h2><div class="row"><button class="btn sm" id="d-volver">Atrás</button><button class="btn sm" id="d-rehacer">Empezar de nuevo</button></div></div>`;
+    },
+    respuestas() {
       const fl = this.flujo();
       const txt = k => { const q = PREG[k], v = this.r[k]; const nom = id => (q.ops.find(o => o[0] === id) || [, id])[1]; return Array.isArray(v) ? v.map(nom).join(", ") : (v ? nom(v) : ""); };
-      return `<div class="diag-top"><h2>Esto es lo que te recomiendo</h2><div class="row"><button class="btn sm" id="d-volver">Atrás</button><button class="btn sm" id="d-rehacer">Empezar de nuevo</button></div></div>
-        <details class="card plain resp-diag"><summary>Tus respuestas</summary><dl>${fl.map((k, i) => `<div><dt>${esc(PREG[k].t)}</dt><dd>${esc(txt(k) || "Sin responder")}</dd><button class="btn sm" data-editar="${i}">Cambiar</button></div>`).join("")}</dl></details>`;
+      return `<details class="card plain resp-diag"><summary>Tus respuestas</summary><dl>${fl.map((k, i) => `<div><dt>${esc(PREG[k].t)}</dt><dd>${esc(txt(k) || "Sin responder")}</dd><button class="btn sm" data-editar="${i}">Cambiar</button></div>`).join("")}</dl></details>`;
     },
     enlazar(el) {
       $("#d-rehacer").onclick = () => this.reiniciar();
@@ -1141,7 +1141,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
       const otra = $("#d-otra", el);
       otra && (otra.onsubmit = e => {
         e.preventDefault(); const n = $("#d-otra-n", el).value.trim();
-        $("#d-otra-r", el).textContent = n ? `Anotamos «${n}». Te avisamos cuando el conector esté listo; mientras, puedes exportar y subir el archivo. (Simulado en la demo.)` : "Escribe el nombre de la herramienta.";
+        $("#d-otra-r", el).textContent = n ? `Anotado: «${n}». Mientras, expórtalo y súbelo. (Simulado.)` : "Escribe el nombre de la herramienta.";
         if (n) $("#d-otra-n", el).value = "";
       });
       $$("[data-ir]", el).forEach(b => b.onclick = () => ir(b.dataset.ir));
@@ -1150,7 +1150,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
         b.disabled = true; b.textContent = "Conectando…";
         setTimeout(() => {
           const cont = b.closest(".conn") || b.parentElement;
-          const ok = document.createElement("span"); ok.className = "ok"; ok.textContent = b.dataset.conn === "base" ? "Conectado en solo lectura (demo)" : "Conectado en solo lectura (demo)";
+          const ok = document.createElement("span"); ok.className = "ok"; ok.textContent = "Conectado";
           b.replaceWith(ok);
           if (!$("[data-conn-rev]", el)) {
             const r = document.createElement("div"); r.className = "row"; r.style.marginTop = "var(--sp2)";
