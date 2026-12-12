@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="prototipo.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ojo" viewBox="10 2 116 146">
+    <path d="M18 142 C34 104 54 56 70 22 C76 8 84 8 88 22 C98 58 108 104 118 142 C112 116 106 104 100 98 C88 84 58 84 44 100 C58 114 90 114 100 98" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="72" cy="99" r="6" fill="#1D4ED8"/>
+  </symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="Argus, inicio"><svg viewBox="10 2 116 146"><use href="#ojo"/></svg><h1>Argus</h1></a>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-view="revisar">Revisar archivos</button>
+    <button role="tab" aria-selected="false" data-view="antes">Antes de enviar</button>
+    <button role="tab" aria-selected="false" data-view="asistente">Asistente</button>
+  </nav>
+  <div class="modo" id="modo" data-api="off"><i></i><span>Modo demo en este equipo</span></div>
+</header>
+
+<main>
+  <!-- ============ REVISAR ============ -->
+  <section class="view" id="v-revisar">
+    <div class="card" id="subir">
+      <div class="drop" id="drop">
+        <h2>Sube tu base o un documento</h2>
+        <p>Excel, CSV o texto. Argus busca datos personales, te explica el riesgo en simple y te propone cómo corregirlo.</p>
+        <div class="row">
+          <label class="btn pri">Elegir archivo<input type="file" id="file" accept=".csv,.xlsx,.txt,.md" hidden></label>
+          <span class="mut">o arrástralo aquí</span>
+        </div>
+      </div>
+      <h3 style="margin:var(--sp5) 0 var(--sp3)">Prueba con un ejemplo ficticio</h3>
+      <div class="ejemplos" id="ejemplos"></div>
+    </div>
+
+    <div class="card hide" id="analisis">
+      <div class="row" style="justify-content:space-between;margin-bottom:var(--sp4)">
+        <h2 id="a-titulo">Revisando</h2>
+        <button class="btn sm" id="otra">Revisar otro archivo</button>
+      </div>
+      <ol class="pasos" id="pasos"></ol>
+      <div id="resultado" class="hide stack" style="gap:var(--sp5);margin-top:var(--sp5)"></div>
+    </div>
+
+    <div class="card hide" id="entrega"></div>
+  </section>
+
+  <!-- ============ ANTES DE ENVIAR ============ -->
+  <section class="view hide" id="v-antes">
+    <div class="pre-grid">
+      <div class="card stack">
+        <h2>Antes de enviar un mensaje</h2>
+        <p>Pega lo que vas a mandar a un chatbot, a un proveedor o a un grupo. Aunque no tenga nombre ni RUT, Argus te dice qué se puede deducir de ti y a cuántas personas te acota.</p>
+        <textarea id="pre-texto" aria-label="Mensaje a revisar"></textarea>
+        <div class="row" id="pre-ejemplos"></div>
+        <div class="row"><button class="btn pri" id="pre-btn">Revisar antes de enviar</button></div>
+      </div>
+      <div class="card stack hide" id="pre-res"></div>
+    </div>
+  </section>
+
+  <!-- ============ ASISTENTE ============ -->
+  <section class="view hide" id="v-asistente">
+    <div class="chat-wrap">
+      <div class="phone" aria-label="Conversación con Argus">
+        <div class="phone-top">
+          <div class="av"><svg viewBox="10 2 116 146" style="color:var(--ink)"><use href="#ojo"/></svg></div>
+          <div><b>Argus</b><small id="chat-estado">en línea</small></div>
+        </div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <form class="compose" id="compose">
+          <label title="Adjuntar archivo" aria-label="Adjuntar archivo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5 12.5 20a5 5 0 0 1-7-7L14 4.5a3.5 3.5 0 0 1 5 5L10.5 18a2 2 0 0 1-3-3L15 7.5"/></svg><input type="file" id="chat-file" accept=".csv,.xlsx,.txt,.md" hidden></label>
+          <input type="text" id="chat-in" placeholder="Escribe un mensaje" autocomplete="off" aria-label="Mensaje">
+          <button class="send" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5v6.6l12 1.9-12 1.9z"/></svg></button>
+        </form>
+      </div>
+      <div class="stack" style="gap:var(--sp5)">
+        <div class="card stack">
+          <h2>El mismo Argus, desde el chat</h2>
+          <p>Para el dueño de la PYME que no abre paneles: manda su planilla por chat y recibe el archivo corregido y la documentación. Este simulador habla con la misma API que atiende el número de mensajería del servicio.</p>
+          <div class="row">
+            <button class="btn sm" data-chat="hola">Saludar</button>
+            <button class="btn sm" data-chat-ej="clinica_csv">Mandar la planilla de ejemplo</button>
+            <button class="btn sm" data-chat-ej="ficha">Mandar la ficha de ejemplo</button>
+            <button class="btn sm" id="chat-reset">Reiniciar</button>
+          </div>
+        </div>
+        <div class="card stack">
+          <h3>Llamadas a la API</h3>
+          <div class="api-log" id="api-log">Aún no hay llamadas.</div>
+          <p class="nota" id="api-nota"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="prototipo-datos.js"></script>
+<script src="prototipo-zip.js"></script>
+<script src="prototipo.js"></script>
+</body>
+</html>

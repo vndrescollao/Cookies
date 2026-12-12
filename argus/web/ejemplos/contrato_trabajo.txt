@@ -1,0 +1,15 @@
+CONTRATO INDIVIDUAL DE TRABAJO (FICTICIO)
+Documento sintético para la demo de Argus
+
+En Concepción, a 2 de marzo de 2026, entre Clínica Dental Sonrisa del Sur SpA, RUT 76.000.000-0
+(ficticio), representada por Isidora Fuentes, y don Tomás Reyes Silva, RUT 49.958.142-4, de
+nacionalidad chilena, nacido el 1995-07-21, domiciliado en Colo Colo 880, Chiguayante, correo
+tomas.reyes3@correo.example, teléfono +56 9 0000 2290, se acuerda lo siguiente:
+
+PRIMERO: El trabajador se desempeñará como asistente dental.
+SEGUNDO: Remuneración bruta de $780.000, depositada en la cuenta corriente N° 00-123-45678-9
+del Banco Ejemplo.
+TERCERO: Cotiza en AFP Modelo y en Fonasa B.
+CUARTO: El trabajador declara estar afiliado al Sindicato de Trabajadores de la Salud del
+Biobío, para efectos del descuento de cuota sindical.
+QUINTO: El trabajador informa que tiene una licencia médica previa por lumbago crónico.

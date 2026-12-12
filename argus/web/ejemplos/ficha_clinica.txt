@@ -1,0 +1,21 @@
+CLÍNICA DENTAL SONRISA DEL SUR (FICTICIA)
+Ficha clínica N° F-1007 · Documento sintético para la demo de Argus
+
+Paciente: Josefa Araya Tapia
+RUT: 48.367.254-3
+Fecha de nacimiento: 1988-03-14
+Domicilio: Paicaví 1340, depto 52, Concepción
+Teléfono: +56 9 0000 4471
+Correo: josefa.araya7@correo.example
+Previsión: Isapre Colmena
+
+Antecedentes mórbidos: diabetes tipo 2 en tratamiento con metformina. Depresión en control
+psiquiátrico, toma sertralina 50 mg. Alergia a la penicilina.
+Antecedentes gineco-obstétricos: embarazada de 14 semanas al momento de la consulta.
+
+Motivo de consulta: dolor en pieza 3.6.
+Plan: endodoncia en dos sesiones. Evitar radiografía hasta el segundo trimestre.
+
+Contacto de emergencia: Rodrigo Araya (hermano), +56 9 0000 8812.
+Pago: tarjeta 4111 1111 1111 1111, 3 cuotas.
+Profesional tratante: Dra. Isidora Fuentes, RUT 47.943.941-9
