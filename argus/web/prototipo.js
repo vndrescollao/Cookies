@@ -313,13 +313,13 @@
     const quien = tipo === "tabla" ? (extra.header.some(x => /pacient|ficha/i.test(x)) ? "pacientes" : "personas") : null;
     const partes = [];
     const s = g("salud");
-    if (s && tipo === "tabla") partes.push(`Tu planilla tiene datos de salud de ${s.cantidad} de ${s.total} ${quien}, escritos en «${s.columna}», en la misma fila que su ${g("nombre") ? "nombre" : ""}${g("nombre") && g("rut") ? " y " : ""}${g("rut") ? "RUT" : ""}.`);
-    else if (s) partes.push(`El documento tiene ${s.cantidad} ${s.cantidad === 1 ? "dato" : "datos"} de salud junto al nombre de la persona.`);
-    if (g("sindicato")) partes.push("También dice a qué sindicato está afiliada la persona, que es un dato sensible.");
+    if (s && tipo === "tabla") partes.push(`Salud de ${s.cantidad} de ${s.total} ${quien}, junto a su ${g("nombre") ? "nombre" : ""}${g("nombre") && g("rut") ? " y " : ""}${g("rut") ? "RUT" : ""}.`);
+    else if (s) partes.push(`${s.cantidad} ${s.cantidad === 1 ? "dato" : "datos"} de salud junto al nombre.`);
+    if (g("sindicato")) partes.push("Afiliación sindical.");
     const t = g("tarjeta");
-    if (t) partes.push(tipo === "tabla" ? `Además guarda ${t.cantidad} números de tarjeta completos.` : "Además aparece un número de tarjeta completo.");
-    if (g("cuenta")) partes.push("Incluye un número de cuenta bancaria.");
-    if (!partes.length) partes.push(h.length ? "Encontré datos personales comunes. Nada sensible, pero conviene documentarlos." : "No encontré datos personales.");
+    if (t) partes.push(tipo === "tabla" ? `${t.cantidad} tarjetas completas.` : "Una tarjeta completa.");
+    if (g("cuenta")) partes.push("Una cuenta bancaria.");
+    if (!partes.length) partes.push(h.length ? "Solo datos comunes. Quedan documentados." : "Sin datos personales.");
     return partes.join(" ");
   }
 
@@ -671,12 +671,12 @@
 
   function opcionesHTML(h) {
     if (!h.opciones || h.opciones.length < 2) return "";
-    return `<fieldset class="seg-opc"><legend>Qué hacer</legend>${h.opciones.map(o => `<label><input type="radio" name="op-${esc(h.id)}" value="${o}" ${o === h.elegida ? "checked" : ""}><span>${OPC_CORTA[o]}</span></label>`).join("")}</fieldset>
-      <p class="opc-det" data-det="${esc(h.id)}">${esc(OPC[h.elegida].detalle)}</p>`;
+    return `<fieldset class="seg-opc"><legend class="sr">Qué hacer con ${esc(h.etiqueta)}</legend>${h.opciones.map(o => `<label title="${esc(OPC[o].detalle)}"><input type="radio" name="op-${esc(h.id)}" value="${o}" ${o === h.elegida ? "checked" : ""}><span>${OPC_CORTA[o]}</span></label>`).join("")}</fieldset>`;
   }
 
-  function titular(r) {
-    return { critico: "Hay que corregir este archivo", alto: "Conviene corregir esto pronto", medio: "Hay algunos detalles por mejorar", bajo: "Está bien guardado" }[r.nivel] || "Revisión lista";
+  function titular(r, n) {
+    if (!n) return "Nada urgente que corregir";
+    return `${n} ${n === 1 ? "cosa" : "cosas"} por corregir`;
   }
 
   function renderResultado(r) {
@@ -686,30 +686,29 @@
     const resto = r.hallazgos.filter(h => !urgentes.includes(h));
     const n = h => h.total ? `${fmt(h.cantidad)} de ${fmt(h.total)} filas` : `${fmt(h.cantidad)} ${h.cantidad === 1 ? "vez" : "veces"}`;
     const card = h => `<article class="hall" data-id="${esc(h.id)}">
-        <div class="hall-top"><h3>${esc(h.etiqueta)}${h.columna ? ` en <span class="mono">«${esc(h.columna)}»</span>` : ""}</h3><span class="chip ${h.sensible ? "sens" : h.riesgo}">${h.sensible ? "Sensible" : "Riesgo " + h.riesgo}</span></div>
-        <p>${esc(h.porque)}</p>
-        <p class="ej-dato"><span class="mono">${esc(h.ejemplo)}</span><span class="mut">${n(h)}</span></p>
-        ${opcionesHTML(h)}</article>`;
+        <div class="hall-main"><h3>${esc(h.etiqueta)}${h.columna ? ` <span class="mono">«${esc(h.columna)}»</span>` : ""}</h3>
+          <div class="hall-n"><span class="chip ${h.sensible ? "sens" : h.riesgo}">${h.sensible ? "Sensible" : "Riesgo " + h.riesgo}</span><span class="mut">${n(h)}</span></div></div>
+        ${opcionesHTML(h)}
+        <details class="hall-mas"><summary>Por qué importa</summary><p>${esc(h.porque)}</p><p class="ej-dato"><span class="mono">${esc(h.ejemplo)}</span></p></details></article>`;
     const fila = h => `<li><div><b>${esc(h.etiqueta)}</b>${h.columna ? ` <span class="mono mut">${esc(h.columna)}</span>` : ""}<span class="mut">${esc(h.base || "")}</span></div><span class="mut">${n(h)}</span></li>`;
     const acciones = r.origen === "api" && r.acciones?.length ? `<div class="card stack"><h2>Lo que Argus va a corregir</h2><div class="opc">${r.acciones.map(a => `<label><input type="checkbox" data-acc="${esc(a.id)}" checked><span><b>${esc(a.descripcion)}</b></span></label>`).join("")}</div></div>` : "";
-    const doc = r.tipo === "texto" ? `<details class="card plain"><summary>Ver el documento con lo encontrado marcado</summary><div class="doc" style="margin-top:var(--sp3)">${marcarDoc(r.text, r.spans)}</div></details>` : "";
+    const doc = r.tipo === "texto" ? `<details class="card plain"><summary>Ver el documento marcado</summary><div class="doc" style="margin-top:var(--sp3)">${marcarDoc(r.text, r.spans)}</div></details>` : "";
     el.innerHTML = `
       <div class="card veredicto">
         <div class="ver-top"><span class="archivo-nombre mono">${esc(r.meta?.nombre || r.conexion?.nombre || "")}</span><button class="btn sm" id="otra">Revisar otro archivo</button></div>
         <div class="resumen">
           <div class="puntaje"><b>${r.puntaje}<span class="de">/100</span></b><div class="meter" data-n="${r.nivel}" role="img" aria-label="Puntaje de protección ${r.puntaje} de 100"><i style="width:${Math.max(3, r.puntaje)}%"></i></div><span class="nivel" data-n="${r.nivel}">Riesgo ${NIVEL[r.nivel] || r.nivel}</span></div>
-          <div class="stack" style="gap:var(--sp2)"><h2 class="titular">${esc(titular(r))}</h2><p class="frase">${esc(r.resumen)}</p></div>
+          <div class="stack" style="gap:var(--sp2)"><h2 class="titular">${esc(titular(r, urgentes.length))}</h2><p class="frase">${esc(r.resumen)}</p></div>
         </div>
       </div>
-      ${urgentes.length ? `<section class="stack"><h2>Qué corregir <span class="cuenta">${urgentes.length}</span></h2><div class="halls">${urgentes.map(card).join("")}</div></section>` : `<div class="card ok-card"><h2>No hay nada urgente</h2><p>Los datos que guardas son los normales para tu negocio. Igual te dejamos la documentación.</p></div>`}
+      ${urgentes.length ? `<div class="halls">${urgentes.map(card).join("")}</div>` : ""}
       ${acciones}
-      ${resto.length ? `<details class="card plain"><summary>Datos que puedes mantener <span class="cuenta">${resto.length}</span></summary><p class="mut" style="margin:var(--sp3) 0">Son necesarios para atender o cobrar. Quedan en la documentación con su base legal.</p><ul class="mantener">${resto.map(fila).join("")}</ul></details>` : ""}
+      ${resto.length ? `<details class="card plain"><summary>Datos que puedes mantener <span class="cuenta">${resto.length}</span></summary><ul class="mantener">${resto.map(fila).join("")}</ul></details>` : ""}
       ${doc}
       <p class="nota">${r.origen === "local" ? "Revisado en este equipo: el archivo no salió del navegador." : "Revisado por el servidor de Argus."}</p>`;
     $("#otra").onclick = () => { paso(1); mostrar(["subir"]); $("#file").value = ""; window.scrollTo(0, 0); };
     $$('input[type=radio]', el).forEach(inp => inp.onchange = () => {
       const h = r.hallazgos.find(x => `op-${x.id}` === inp.name); h.elegida = inp.value;
-      $(`[data-det="${CSS.escape(h.id)}"]`, el).textContent = OPC[h.elegida].detalle;
     });
     $$('input[data-acc]', el).forEach(inp => inp.onchange = () => { const a = r.acciones.find(x => String(x.id) === inp.dataset.acc); a._ok = inp.checked; });
     renderEntregaOpciones(r);
@@ -732,10 +731,10 @@
     el.innerHTML = `<div class="stack" style="gap:var(--sp4)">
       <h2>¿Cómo quieres la solución?</h2>
       <div class="elige" role="radiogroup" aria-label="Cómo recibir la solución">
-        <label><input type="radio" name="modo" value="archivo" checked><b>Corrígelo por mí</b><span>${r.tipo === "tabla" ? "Te devolvemos tu planilla corregida, en el mismo formato." : "Te devolvemos una versión lista para compartir."}</span></label>
-        <label><input type="radio" name="modo" value="correcciones"><b>Lo corrijo yo</b><span>Te damos los pasos para que tú o tu equipo hagan los cambios.</span></label>
+        <label><input type="radio" name="modo" value="archivo" checked><b>Corrígelo por mí</b><span>${r.tipo === "tabla" ? "Tu planilla, ya corregida" : "Una versión lista para compartir"}</span></label>
+        <label><input type="radio" name="modo" value="correcciones"><b>Lo corrijo yo</b><span>Los pasos, uno por uno</span></label>
       </div>
-      <div class="row"><button class="btn pri lg" id="entregar">Corregir y descargar</button><span class="mut">Incluye la documentación para la Ley 21.719.</span></div>
+      <div class="row"><button class="btn pri lg" id="entregar">Corregir y descargar</button><span class="mut">Con la documentación de la Ley 21.719</span></div>
       <div id="entrega-res" class="stack hide" style="gap:var(--sp4)" aria-live="polite"></div></div>`;
     $$('input[name=modo]', el).forEach(i => i.onchange = () => { $("#entregar").textContent = i.value === "archivo" ? "Corregir y descargar" : "Ver los pasos"; });
     $("#entregar").onclick = async () => {
