@@ -210,7 +210,8 @@ textarea:focus{border-color:var(--pri);outline:none}
 .compose button,.compose label{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:var(--sel)}
 .compose button.send{background:var(--pri);color:var(--pri-ink)}
 .compose svg{width:18px;height:18px}
-.typing{align-self:flex-start;font:var(--t-table);color:var(--mut);padding:0 var(--sp2);display:flex;align-items:center;gap:var(--sp2)}
+.typing{font:var(--t-table);color:var(--mut)}
+.typing.fila{align-items:center}
 
 .nota{font:var(--t-table);color:var(--mut);border-top:1px solid var(--line);padding-top:var(--sp3)}
 .api-log{font:var(--t-mono);background:var(--surf);border:1px solid var(--line);border-radius:var(--rf);padding:var(--sp3);max-height:300px;overflow:auto;white-space:pre-wrap}
@@ -388,6 +389,25 @@ textarea[aria-invalid=true]{border-color:var(--s)}
 .pasos li.on::before{animation:marca 1.2s steps(1,end) infinite}
 @keyframes marca{0%{background:var(--bg)}50%{background:var(--pri-bg)}}
 @media (prefers-reduced-motion:reduce){
-  .ojo-vivo .pupila,.ojo-vivo .iris,.pasos li.on::before,.puntos::after{animation:none !important}
+  .ojo-vivo .pupila,.ojo-vivo .iris,.ojo-vivo .parpado,.pasos li.on::before,.puntos::after{animation:none !important}
   .pasos li.on .puntos::after,.typing .puntos::after{content:"…"}}
 #cargando{display:grid;gap:var(--sp4)}
+.msgs .fila{display:flex;align-items:flex-end;gap:var(--sp2);align-self:flex-start;max-width:92%}
+.msgs .fila .b.in{max-width:none;min-width:0}
+.av-msg{flex:none;width:34px;height:34px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center}
+.av-msg .ojo-vivo{width:26px;height:auto;color:var(--ink)}
+/* En el ojo solo, el párpado completo se cierra y la pupila recorre más. */
+.ojo-solo .iris{animation:none}
+.ojo-solo .parpado{transform-box:view-box;transform-origin:72px 99px;animation:ojo-pestanea 4.7s steps(1,end) infinite}
+.ojo-solo .pupila{animation-name:ojo-mirar-solo}
+.ojo-solo.busca .pupila{animation-name:ojo-buscar-solo}
+.ojo-solo.busca .parpado{animation-duration:3.1s}
+@keyframes ojo-mirar-solo{
+  0%{transform:translate(0,0)} 38%{transform:translate(-7px,0)} 39.2%{transform:translate(-11px,1px)}
+  52%{transform:translate(-7px,0)} 53.2%{transform:translate(0,0)} 72%{transform:translate(7px,0)}
+  73.2%{transform:translate(11px,-1px)} 86%{transform:translate(7px,0)} 87.2%{transform:translate(0,0)}}
+@keyframes ojo-buscar-solo{
+  0%{transform:translate(0,0)} 12%{transform:translate(-7px,0)} 16%{transform:translate(-12px,1px)}
+  40%{transform:translate(-7px,0)} 44%{transform:translate(0,0)} 56%{transform:translate(7px,0)}
+  60%{transform:translate(12px,-1px)} 84%{transform:translate(7px,0)} 88%{transform:translate(0,0)}}
+.ojo-vivo.quieto .pupila,.ojo-vivo.quieto .iris,.ojo-vivo.quieto .parpado{animation:none}

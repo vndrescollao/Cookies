@@ -84,6 +84,8 @@
   }
   const ext = n => (n.split(".").pop() || "").toLowerCase();
   // El ojo de Argus, animado a baja tasa de cuadros (ver .ojo-vivo en prototipo.css).
+  // Solo el ojo (el travesaño de la A), para el avatar de cada mensaje: más grande y con párpado.
+  const OJO_SOLO = cls => `<svg class="ojo-vivo ojo-solo ${cls || ""}" viewBox="36 80 72 38" aria-hidden="true"><g class="parpado"><path d="M100 98 C88 84 58 84 44 100 C58 114 90 114 100 98" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g class="pupila"><circle class="iris" cx="72" cy="99" r="7.5"/></g></g></svg>`;
   const OJO = cls => `<svg class="ojo-vivo ${cls || ""}" viewBox="10 2 116 146" aria-hidden="true"><path d="M18 142 C34 104 54 56 70 22 C76 8 84 8 88 22 C98 58 108 104 118 142 C112 116 106 104 100 98 C88 84 58 84 44 100 C58 114 90 114 100 98" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g class="pupila"><circle class="iris" cx="72" cy="99" r="7"/></g></svg>`;
 
   /* ═══════════════════════ Detectores ═══════════════════════ */
@@ -925,13 +927,20 @@
       if (m.botones?.length) html += `<div class="bots">${m.botones.map(x => `<button data-b="${esc(x.id)}">${esc(x.texto)}</button>`).join("")}</div>`;
       b.innerHTML = html + `<span class="hora">${this.hora()}</span>`;
       $$(".bots button", b).forEach(btn => btn.onclick = () => { $$(".bots button", b).forEach(x => x.disabled = true); this.boton(btn.dataset.b, btn.textContent); });
-      $("#msgs").appendChild(b);
+      if (dir === "in") {
+        // Cada mensaje de Argus lleva el ojo al lado; solo el último sigue vivo.
+        $$("#msgs .fila .ojo-vivo").forEach(o => o.classList.add("quieto"));
+        const fila = document.createElement("div"); fila.className = "fila";
+        fila.innerHTML = `<span class="av-msg">${OJO_SOLO("")}</span>`;
+        fila.appendChild(b);
+        $("#msgs").appendChild(fila);
+      } else $("#msgs").appendChild(b);
       $("#msgs").scrollTop = $("#msgs").scrollHeight;
     },
     async recibir(mensajes) {
       for (const m of mensajes) {
-        const t = document.createElement("div"); t.className = "typing";
-        t.innerHTML = `${OJO("mini busca")}<span>Argus está escribiendo<span class="puntos" aria-hidden="true"></span></span>`;
+        const t = document.createElement("div"); t.className = "fila typing";
+        t.innerHTML = `<span class="av-msg">${OJO_SOLO("busca")}</span><span>Argus está escribiendo<span class="puntos" aria-hidden="true"></span></span>`;
         $("#msgs").appendChild(t); $("#msgs").scrollTop = $("#msgs").scrollHeight;
         $("#chat-av svg").classList.add("busca");
         await sleep(Math.min(900, 250 + (m.texto || "").length * 4));
