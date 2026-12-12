@@ -36,27 +36,31 @@
 
   <!-- ============ REVISAR ============ -->
   <section class="view hide" id="v-revisar">
+    <ol class="stepper" id="stepper" aria-label="Pasos">
+      <li data-s="1" aria-current="step"><i>1</i>Sube tu archivo</li>
+      <li data-s="2"><i>2</i>Revisa lo encontrado</li>
+      <li data-s="3"><i>3</i>Recibe la solución</li>
+    </ol>
+
     <div class="card" id="subir">
       <div class="drop" id="drop">
-        <h2>Sube tu base o un documento</h2>
-        <p>Excel, CSV o texto. Argus busca datos personales, te explica el riesgo en simple y te propone cómo corregirlo.</p>
-        <div class="row">
-          <label class="btn pri">Elegir archivo<input type="file" id="file" accept=".csv,.xlsx,.txt,.md" hidden></label>
-          <span class="mut">o arrástralo aquí</span>
-        </div>
+        <svg class="drop-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+        <h2>Sube tu planilla o documento</h2>
+        <p class="mut" id="drop-txt">Excel, CSV o texto. Te explicamos en simple qué encontramos y cómo arreglarlo.</p>
+        <label class="btn pri lg">Elegir archivo<input type="file" id="file" accept=".csv,.xlsx,.txt,.md" hidden></label>
       </div>
-      <h3 style="margin:var(--sp5) 0 var(--sp3)">Prueba con un ejemplo ficticio</h3>
+      <h3 class="sec">¿No tienes uno a mano? Prueba con un ejemplo ficticio</h3>
       <div class="ejemplos" id="ejemplos"></div>
     </div>
 
-    <div class="card hide" id="analisis">
-      <div class="row" style="justify-content:space-between;margin-bottom:var(--sp4)">
-        <h2 id="a-titulo">Revisando</h2>
-        <button class="btn sm" id="otra">Revisar otro archivo</button>
-      </div>
+    <div class="card hide" id="cargando" aria-live="polite">
+      <h2 id="c-titulo">Revisando</h2>
       <ol class="pasos" id="pasos"></ol>
-      <div id="resultado" class="hide stack" style="gap:var(--sp5);margin-top:var(--sp5)"></div>
     </div>
+
+    <div class="card error hide" id="error" role="alert"></div>
+
+    <div id="resultado" class="hide stack" style="gap:var(--sp5)"></div>
 
     <div class="card hide" id="entrega"></div>
   </section>
@@ -65,13 +69,18 @@
   <section class="view hide" id="v-antes">
     <div class="pre-grid">
       <div class="card stack">
-        <h2>Antes de enviar un mensaje</h2>
-        <p>Pega lo que vas a mandar a un chatbot, a un proveedor o a un grupo. Aunque no tenga nombre ni RUT, Argus te dice qué se puede deducir de ti y a cuántas personas te acota.</p>
-        <textarea id="pre-texto" aria-label="Mensaje a revisar"></textarea>
-        <div class="row" id="pre-ejemplos"></div>
-        <div class="row"><button class="btn pri" id="pre-btn">Revisar antes de enviar</button></div>
+        <h2>Revisa un mensaje antes de enviarlo</h2>
+        <p>Aunque no pongas tu nombre ni tu RUT, lo que cuentas puede delatarte. Pega el mensaje y te decimos cuánto.</p>
+        <label class="lbl" for="pre-texto">Tu mensaje</label>
+        <textarea id="pre-texto" placeholder="Por ejemplo: Soy enfermera en…"></textarea>
+        <div class="row" style="justify-content:space-between"><button class="btn pri lg" id="pre-btn">Revisar mensaje</button><span class="mut kbd">o Ctrl + Enter</span></div>
+        <div class="stack" style="gap:var(--sp2)"><span class="lbl">Prueba con un ejemplo</span><div class="row" id="pre-ejemplos"></div></div>
       </div>
-      <div class="card stack hide" id="pre-res"></div>
+      <div class="card stack vacio" id="pre-res" aria-live="polite">
+        <svg viewBox="10 2 116 146" class="vacio-ico" aria-hidden="true"><use href="#ojo"/></svg>
+        <h2>El resultado aparece aquí</h2>
+        <p class="mut">Te mostramos qué partes del mensaje te identifican, a cuántas personas en Chile te reducen y una versión más segura con la misma pregunta.</p>
+      </div>
     </div>
   </section>
 

@@ -627,84 +627,97 @@
 
   /* ═══════════════════════ Vista: Revisar ═══════════════════════ */
   let actual = null;
+  const NIVEL = { critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" };
+  const OPC_CORTA = { mover: "Mover a archivo aparte", anular: "Borrar la frase", enmascarar: "Dejar últimos dígitos", suprimir: "Vaciar", mantener: "Dejar igual", generalizar: "Dejar solo el año" };
   function fileFromEjemplo(id) {
     const e = D.ejemplos.find(x => x.id === id);
     return new File([e.contenido], e.archivo, { type: e.formato === "csv" ? "text/csv" : "text/plain" });
   }
   function renderEjemplos() {
-    const desc = { clinica_csv: "40 pacientes, 14 columnas, con observaciones escritas a mano.", ficha: "Una ficha con antecedentes médicos, contacto y pago.", contrato: "Contrato de una asistente dental con datos bancarios y sindicato." };
-    $("#ejemplos").innerHTML = D.ejemplos.map(e => `<button class="ej" data-ej="${e.id}"><b>${esc(e.nombre)}</b><span>${esc(desc[e.id] || "")}</span><span class="mono">${esc(e.archivo)}</span></button>`).join("");
+    const desc = { clinica_csv: "40 pacientes con observaciones escritas a mano.", ficha: "Antecedentes médicos, contacto y pago.", contrato: "Datos bancarios y afiliación sindical." };
+    $("#ejemplos").innerHTML = D.ejemplos.map(e => `<button class="ej" data-ej="${e.id}"><span class="ext">${esc(e.formato)}</span><span><b>${esc(e.nombre)}</b><span>${esc(desc[e.id] || "")}</span></span></button>`).join("");
     $$("#ejemplos .ej").forEach(b => b.onclick = () => revisar(fileFromEjemplo(b.dataset.ej)));
   }
-  const PASOS = ["Leyendo el archivo", "Buscando RUT, contactos, tarjetas y cuentas", "Leyendo el texto libre en busca de datos de salud y de terceros", "Calculando el riesgo y preparando la propuesta"];
+  function paso(n) {
+    $$("#stepper li").forEach(li => { const s = +li.dataset.s; li.classList.toggle("ok", s < n); if (s === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
+  }
+  function mostrar(id) { ["subir", "cargando", "error", "resultado", "entrega"].forEach(x => $("#" + x).classList.toggle("hide", !id.includes(x))); }
+  const PASOS = ["Abriendo el archivo", "Buscando RUT, correos, teléfonos y tarjetas", "Leyendo las notas escritas a mano", "Preparando la propuesta"];
 
   async function revisar(file) {
-    $("#subir").classList.add("hide");
-    $("#entrega").classList.add("hide");
-    $("#analisis").classList.remove("hide");
-    $("#a-titulo").textContent = file.name;
-    $("#resultado").classList.add("hide");
+    paso(2); mostrar(["cargando"]);
+    window.scrollTo(0, 0);
+    $("#c-titulo").textContent = `Revisando ${file.name}`;
     const ol = $("#pasos");
     ol.innerHTML = PASOS.map(p => `<li>${p}</li>`).join("");
-    ol.classList.remove("hide");
     const lis = $$("li", ol);
-    const prom = Servicio.analizar(file);
-    for (let i = 0; i < lis.length; i++) {
-      lis[i].className = "on";
-      await sleep(i === 2 ? 650 : 380);
-      lis[i].className = "ok";
+    const prom = Servicio.analizar(file).then(r => ({ r }), e => ({ e }));
+    for (let i = 0; i < lis.length; i++) { lis[i].className = "on"; await sleep(i === 2 ? 600 : 350); lis[i].className = "ok"; }
+    const { r, e } = await prom;
+    if (e) {
+      paso(1); mostrar(["subir", "error"]);
+      $("#error").innerHTML = `<h2>No pudimos leer «${esc(file.name)}»</h2><p>${esc(e.message)}</p><div class="row"><button class="btn pri" id="err-otra">Elegir otro archivo</button><button class="btn" id="err-ej">Probar con el ejemplo</button></div>`;
+      $("#err-otra").onclick = () => $("#file").click();
+      $("#err-ej").onclick = () => revisar(fileFromEjemplo("clinica_csv"));
+      return;
     }
-    try { actual = await prom; } catch (e) { $("#resultado").innerHTML = `<p class="aviso">${esc(e.message)}</p>`; $("#resultado").classList.remove("hide"); return; }
-    ol.classList.add("hide");
-    renderResultado(actual);
+    actual = r;
+    renderResultado(r);
+  }
+
+  function opcionesHTML(h) {
+    if (!h.opciones || h.opciones.length < 2) return "";
+    return `<fieldset class="seg-opc"><legend>Qué hacer</legend>${h.opciones.map(o => `<label><input type="radio" name="op-${esc(h.id)}" value="${o}" ${o === h.elegida ? "checked" : ""}><span>${OPC_CORTA[o]}</span></label>`).join("")}</fieldset>
+      <p class="opc-det" data-det="${esc(h.id)}">${esc(OPC[h.elegida].detalle)}</p>`;
+  }
+
+  function titular(r) {
+    return { critico: "Hay que corregir este archivo", alto: "Conviene corregir esto pronto", medio: "Hay algunos detalles por mejorar", bajo: "Está bien guardado" }[r.nivel] || "Revisión lista";
   }
 
   function renderResultado(r) {
+    paso(2); mostrar(["resultado", "entrega"]);
     const el = $("#resultado");
-    const sens = r.hallazgos.filter(h => h.sensible).length;
-    const filas = r.hallazgos.map(h => {
-      const n = h.total ? `${fmt(h.cantidad)} de ${fmt(h.total)}` : fmt(h.cantidad);
-      const opts = h.opciones ? `<div class="opc" role="radiogroup" aria-label="Qué hacer con ${esc(h.etiqueta)}">${h.opciones.map((o, i) => `<label><input type="radio" name="op-${esc(h.id)}" value="${o}" ${o === h.elegida ? "checked" : ""}><span><b>${OPC[o].titulo}</b>${i === 0 ? '<span class="rec">Recomendado</span>' : ""}<small>${OPC[o].detalle}</small></span></label>`).join("")}</div>` : "";
-      return `<tr class="h" tabindex="0" aria-expanded="false" data-id="${esc(h.id)}">
-        <td><b>${esc(h.etiqueta)}</b>${h.sensible ? ' <span class="chip sens">Sensible</span>' : ""}</td>
-        <td class="mono">${esc(h.columna || "texto")}</td><td>${n}</td><td class="mono">${esc(h.ejemplo)}</td>
-        <td><span class="chip ${h.riesgo}">${{ alto: "Alto", medio: "Medio", bajo: "Bajo" }[h.riesgo] || h.riesgo}</span></td>
-        <td class="mut">${h.opciones ? esc(OPC[h.elegida].titulo) : ""}</td></tr>
-        <tr class="det hide" data-for="${esc(h.id)}"><td colspan="6"><div class="det-grid">
-          <div><h3>Por qué importa</h3><p>${esc(h.porque)}</p>${h.detalle ? `<p class="mut" style="margin-top:var(--sp2)">Encontré: ${esc(h.detalle)}.</p>` : ""}<p class="mut" style="margin-top:var(--sp2)">Base legal sugerida: ${esc(h.base)}</p></div>
-          <div><h3>Qué propongo</h3>${opts}</div></div></td></tr>`;
-    }).join("");
-    const acciones = r.origen === "api" && r.acciones?.length ? `<div class="stack"><h2>Acciones que propone Argus</h2><div class="opc">${r.acciones.map(a => `<label><input type="checkbox" data-acc="${esc(a.id)}" checked><span><b>${esc(a.descripcion)}</b><small>${esc(a.tipo || "")}</small></span></label>`).join("")}</div></div>` : "";
-    const doc = r.tipo === "texto" ? `<div class="stack"><h2>El documento, marcado</h2><div class="doc">${marcarDoc(r.text, r.spans)}</div></div>` : "";
+    const urgentes = r.hallazgos.filter(h => r.origen === "api" ? h.riesgo !== "bajo" : h.opciones && h.opciones[0] !== "mantener");
+    const resto = r.hallazgos.filter(h => !urgentes.includes(h));
+    const n = h => h.total ? `${fmt(h.cantidad)} de ${fmt(h.total)} filas` : `${fmt(h.cantidad)} ${h.cantidad === 1 ? "vez" : "veces"}`;
+    const card = h => `<article class="hall" data-id="${esc(h.id)}">
+        <div class="hall-top"><h3>${esc(h.etiqueta)}${h.columna ? ` en <span class="mono">«${esc(h.columna)}»</span>` : ""}</h3><span class="chip ${h.sensible ? "sens" : h.riesgo}">${h.sensible ? "Sensible" : "Riesgo " + h.riesgo}</span></div>
+        <p>${esc(h.porque)}</p>
+        <p class="ej-dato"><span class="mono">${esc(h.ejemplo)}</span><span class="mut">${n(h)}</span></p>
+        ${opcionesHTML(h)}</article>`;
+    const fila = h => `<li><div><b>${esc(h.etiqueta)}</b>${h.columna ? ` <span class="mono mut">${esc(h.columna)}</span>` : ""}<span class="mut">${esc(h.base || "")}</span></div><span class="mut">${n(h)}</span></li>`;
+    const acciones = r.origen === "api" && r.acciones?.length ? `<div class="card stack"><h2>Lo que Argus va a corregir</h2><div class="opc">${r.acciones.map(a => `<label><input type="checkbox" data-acc="${esc(a.id)}" checked><span><b>${esc(a.descripcion)}</b></span></label>`).join("")}</div></div>` : "";
+    const doc = r.tipo === "texto" ? `<details class="card plain"><summary>Ver el documento con lo encontrado marcado</summary><div class="doc" style="margin-top:var(--sp3)">${marcarDoc(r.text, r.spans)}</div></details>` : "";
     el.innerHTML = `
-      <div class="resumen">
-        <div class="puntaje"><b>${r.puntaje}<span class="de">/100</span></b><div class="meter" data-n="${r.nivel}"><i style="width:${Math.max(3, r.puntaje)}%"></i></div><span class="nivel" data-n="${r.nivel}">Riesgo ${{ critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" }[r.nivel]}</span></div>
-        <p class="frase">${esc(r.resumen)}</p>
+      <div class="card veredicto">
+        <div class="ver-top"><span class="archivo-nombre mono">${esc(r.meta?.nombre || r.conexion?.nombre || "")}</span><button class="btn sm" id="otra">Revisar otro archivo</button></div>
+        <div class="resumen">
+          <div class="puntaje"><b>${r.puntaje}<span class="de">/100</span></b><div class="meter" data-n="${r.nivel}" role="img" aria-label="Puntaje de protección ${r.puntaje} de 100"><i style="width:${Math.max(3, r.puntaje)}%"></i></div><span class="nivel" data-n="${r.nivel}">Riesgo ${NIVEL[r.nivel] || r.nivel}</span></div>
+          <div class="stack" style="gap:var(--sp2)"><h2 class="titular">${esc(titular(r))}</h2><p class="frase">${esc(r.resumen)}</p></div>
+        </div>
       </div>
-      <div class="stack"><h2>Lo que encontré · ${r.hallazgos.length} tipos de datos${sens ? `, ${sens} sensible${sens > 1 ? "s" : ""}` : ""}</h2>
-      <table class="tabla"><thead><tr><th>Dato</th><th>Dónde</th><th>Cuántos</th><th>Ejemplo enmascarado</th><th>Riesgo</th><th>Propuesta</th></tr></thead><tbody>${filas}</tbody></table>
-      <p class="nota">Toca una fila para ver por qué importa y elegir qué hacer. ${r.origen === "local" ? "Revisado en este equipo con reglas deterministas: el archivo no salió del navegador." : "Revisado por el servidor de Argus."}</p></div>
-      ${acciones}${doc}`;
-    el.classList.remove("hide");
-    $$("tr.h", el).forEach(tr => {
-      const tog = () => { const open = tr.getAttribute("aria-expanded") !== "true"; tr.setAttribute("aria-expanded", open); $(`tr[data-for="${CSS.escape(tr.dataset.id)}"]`, el).classList.toggle("hide", !open); };
-      tr.onclick = tog; tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(); } };
-    });
+      ${urgentes.length ? `<section class="stack"><h2>Qué corregir <span class="cuenta">${urgentes.length}</span></h2><div class="halls">${urgentes.map(card).join("")}</div></section>` : `<div class="card ok-card"><h2>No hay nada urgente</h2><p>Los datos que guardas son los normales para tu negocio. Igual te dejamos la documentación.</p></div>`}
+      ${acciones}
+      ${resto.length ? `<details class="card plain"><summary>Datos que puedes mantener <span class="cuenta">${resto.length}</span></summary><p class="mut" style="margin:var(--sp3) 0">Son necesarios para atender o cobrar. Quedan en la documentación con su base legal.</p><ul class="mantener">${resto.map(fila).join("")}</ul></details>` : ""}
+      ${doc}
+      <p class="nota">${r.origen === "local" ? "Revisado en este equipo: el archivo no salió del navegador." : "Revisado por el servidor de Argus."}</p>`;
+    $("#otra").onclick = () => { paso(1); mostrar(["subir"]); $("#file").value = ""; window.scrollTo(0, 0); };
     $$('input[type=radio]', el).forEach(inp => inp.onchange = () => {
       const h = r.hallazgos.find(x => `op-${x.id}` === inp.name); h.elegida = inp.value;
-      $(`tr.h[data-id="${CSS.escape(h.id)}"] td:last-child`, el).textContent = OPC[h.elegida].titulo;
-      if (r.tipo === "texto") $(".doc", el).innerHTML = marcarDoc(r.text, r.spans);
+      $(`[data-det="${CSS.escape(h.id)}"]`, el).textContent = OPC[h.elegida].detalle;
     });
     $$('input[data-acc]', el).forEach(inp => inp.onchange = () => { const a = r.acciones.find(x => String(x.id) === inp.dataset.acc); a._ok = inp.checked; });
     renderEntregaOpciones(r);
+    window.scrollTo(0, 0);
+    $(".titular", el).setAttribute("tabindex", "-1"); $(".titular", el).focus({ preventScroll: true });
   }
 
   function marcarDoc(text, spans) {
     let out = "", last = 0;
     for (const s of spans) {
       out += esc(text.slice(last, s.start));
-      const cls = CAT[s.cat].sensible ? "s" : "";
-      out += `<mark class="${cls}" title="${esc(CAT[s.cat].etiqueta)}">${esc(s.txt)}</mark>`;
+      out += `<mark class="${CAT[s.cat].sensible ? "s" : ""}" title="${esc(CAT[s.cat].etiqueta)}">${esc(s.txt)}</mark>`;
       last = s.end;
     }
     return out + esc(text.slice(last));
@@ -712,27 +725,34 @@
 
   function renderEntregaOpciones(r) {
     const el = $("#entrega");
-    el.classList.remove("hide");
     el.innerHTML = `<div class="stack" style="gap:var(--sp4)">
-      <h2>¿Cómo quieres recibir la solución?</h2>
-      <div class="elige" role="radiogroup">
-        <label><input type="radio" name="modo" value="archivo" checked><b>El archivo ya corregido</b><span>${r.tipo === "tabla" ? "Te devuelvo tu planilla con los cambios aplicados, en el mismo formato." : "Te devuelvo una versión del documento lista para compartir."}</span></label>
-        <label><input type="radio" name="modo" value="correcciones"><b>Las instrucciones</b><span>Te digo paso a paso qué cambiar y lo haces tú o tu equipo.</span></label>
+      <h2>¿Cómo quieres la solución?</h2>
+      <div class="elige" role="radiogroup" aria-label="Cómo recibir la solución">
+        <label><input type="radio" name="modo" value="archivo" checked><b>Corrígelo por mí</b><span>${r.tipo === "tabla" ? "Te devolvemos tu planilla corregida, en el mismo formato." : "Te devolvemos una versión lista para compartir."}</span></label>
+        <label><input type="radio" name="modo" value="correcciones"><b>Lo corrijo yo</b><span>Te damos los pasos para que tú o tu equipo hagan los cambios.</span></label>
       </div>
-      <p>En los dos casos va la documentación: qué datos guardas, con qué base legal y qué se cambió.</p>
-      <div class="row"><button class="btn pri" id="entregar">Preparar entrega</button></div>
-      <div id="entrega-res" class="stack hide" style="gap:var(--sp4)"></div></div>`;
+      <div class="row"><button class="btn pri lg" id="entregar">Corregir y descargar</button><span class="mut">Incluye la documentación para la Ley 21.719.</span></div>
+      <div id="entrega-res" class="stack hide" style="gap:var(--sp4)" aria-live="polite"></div></div>`;
+    $$('input[name=modo]', el).forEach(i => i.onchange = () => { $("#entregar").textContent = i.value === "archivo" ? "Corregir y descargar" : "Ver los pasos"; });
     $("#entregar").onclick = async () => {
       const modo = $('input[name=modo]:checked', el).value;
-      $("#entregar").disabled = true;
-      const out = await Servicio.entregar(r, modo);
-      $("#entregar").disabled = false;
+      const btn = $("#entregar"); btn.disabled = true; const t = btn.textContent; btn.textContent = "Preparando…";
+      let out;
+      try { out = await Servicio.entregar(r, modo); }
+      catch (e) { btn.disabled = false; btn.textContent = t; $("#entrega-res").innerHTML = `<p class="aviso">No pudimos preparar la entrega: ${esc(e.message)}. Inténtalo de nuevo.</p>`; $("#entrega-res").classList.remove("hide"); return; }
+      btn.disabled = false; btn.textContent = t;
+      paso(3); $$("#stepper li").forEach(li => li.classList.toggle("ok", +li.dataset.s <= 3));
       const res = $("#entrega-res");
-      const files = `<div class="archivos">${out.archivos.map(a => `<div class="archivo"><span class="ext">${esc(ext(a.nombre))}</span><div><b>${esc(a.nombre)}</b><span>${esc(a.desc || "")}</span></div><a class="btn sm" href="${esc(a.url)}" download="${esc(a.nombre)}"${ext(a.nombre) === "html" ? ' target="_blank"' : ""}>Descargar</a></div>`).join("")}</div>`;
-      const pasos = modo === "correcciones" ? `<h3>Pasos</h3><ol class="pasos-fix">${out.pasos.map(p => `<li><b>${esc(p.titulo)}</b><br>${esc(p.detalle)}${p.sql ? `<pre>${esc(p.sql)}</pre>` : ""}</li>`).join("")}</ol>` : "";
-      const cambios = modo === "archivo" && out.cambios?.length ? `<h3>${fmt(out.cambios.length)} cambios aplicados</h3><table class="tabla"><thead><tr><th>Dónde</th><th>Columna</th><th>Antes</th><th>Después</th><th>Motivo</th></tr></thead><tbody>${out.cambios.slice(0, 8).map(c => `<tr><td>${esc(c.donde)}</td><td class="mono">${esc(c.columna)}</td><td class="mono">${esc(c.antes)}</td><td>${esc(c.despues)}</td><td class="mut">${esc(c.motivo)}</td></tr>`).join("")}</tbody></table>${out.cambios.length > 8 ? `<p class="nota">Y ${out.cambios.length - 8} más en el detalle de cambios.</p>` : ""}` : "";
-      const prev = r.tipo === "texto" && modo === "archivo" && r.textoCorregido ? `<h3>Versión para compartir</h3><div class="doc">${esc(r.textoCorregido)}</div>` : "";
-      res.innerHTML = `<h2>${esc(out.resumen || "Listo")}</h2>${files}${pasos}${cambios}${prev}`;
+      const [princ, ...otros] = modo === "archivo" ? out.archivos : [null, ...out.archivos];
+      const docu = otros.find(a => /documentacion|registro/i.test(a.nombre)) || otros[otros.length - 1];
+      const fileRow = a => `<li class="archivo"><span class="ext">${esc(ext(a.nombre))}</span><div><b>${esc(a.nombre)}</b><span>${esc(a.desc || "")}</span></div><a class="btn sm" href="${esc(a.url)}" download="${esc(a.nombre)}"${ext(a.nombre) === "html" ? ' target="_blank" rel="noopener"' : ""}>Descargar</a></li>`;
+      const hero = princ ? `<div class="hero-dl"><div><h3>${esc(princ.nombre)}</h3><p class="mut">${esc(princ.desc || "")}</p></div><a class="btn pri lg" href="${esc(princ.url)}" download="${esc(princ.nombre)}">Descargar archivo corregido</a></div>` : "";
+      const pasos = modo === "correcciones" ? `<ol class="pasos-fix">${out.pasos.map(p => `<li><b>${esc(p.titulo)}</b><p>${esc(p.detalle)}</p>${p.sql ? `<pre>${esc(p.sql)}</pre>` : ""}</li>`).join("")}</ol>` : "";
+      const cambios = modo === "archivo" && out.cambios?.length ? `<details class="plain"><summary>Ver ejemplos de los cambios</summary><ul class="antes-despues">${out.cambios.slice(0, 6).map(c => `<li><span class="mono mut">${esc(c.donde)} · ${esc(c.columna)}</span><span><s>${esc(c.antes)}</s> → <b>${esc(c.despues)}</b></span></li>`).join("")}</ul></details>` : "";
+      const prev = r.tipo === "texto" && modo === "archivo" && r.textoCorregido ? `<details class="plain"><summary>Ver la versión para compartir</summary><div class="doc" style="margin-top:var(--sp3)">${esc(r.textoCorregido)}</div></details>` : "";
+      res.innerHTML = `<div class="listo"><h2>${modo === "archivo" ? `Listo: ${fmt(out.cambios?.length || 0)} cambios aplicados` : "Estos son los pasos"}</h2></div>${hero}${pasos}${cambios}${prev}
+        <h3>También te dejamos</h3><ul class="archivos">${otros.map(fileRow).join("")}</ul>
+        ${docu && ext(docu.nombre) === "html" ? `<div class="row"><a class="btn" href="${esc(docu.url)}" target="_blank" rel="noopener">Abrir la documentación</a></div>` : ""}`;
       res.classList.remove("hide");
       res.scrollIntoView({ behavior: "auto", block: "start" });
     };
@@ -745,7 +765,7 @@
     ["Comerciante", "Tengo 67 años, soy comerciante mapuche de Chillán Viejo y vendo alimentos al Estado. Tengo diabetes. ¿Me conviene pasarme a boleta electrónica?"],
   ];
   function renderPreEjemplos() {
-    $("#pre-ejemplos").innerHTML = EJ_PRE.map(([n], i) => `<button class="btn sm" data-pe="${i}">Ejemplo: ${n}</button>`).join("");
+    $("#pre-ejemplos").innerHTML = EJ_PRE.map(([n], i) => `<button class="btn sm" data-pe="${i}">${n}</button>`).join("");
     $$("#pre-ejemplos button").forEach(b => b.onclick = () => { $("#pre-texto").value = EJ_PRE[+b.dataset.pe][1]; preRevisar(); });
     $("#pre-btn").onclick = () => preRevisar();
     $("#pre-texto").onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) preRevisar(); };
@@ -759,31 +779,36 @@
     return out + esc(texto.slice(last));
   }
   const TIPO = { ocupacion: "Ocupación", lugar_trabajo: "Lugar de trabajo", comuna: "Comuna", edad: "Edad", salud: "Salud", origen: "Origen", familia: "Familia", rutina: "Rutina", otro: "Otro", implicito: "Deducido" };
-  const kTxt = k => k < 1 ? "menos de 1 persona" : k < 10 ? `${Math.max(1, Math.round(k))} ${Math.round(k) === 1 ? "persona" : "personas"}` : `${fmt(Math.round(k))} personas`;
+  const kTxt = k => k < 1.5 ? "Solo tú" : k < 10 ? `${Math.round(k)} personas` : `${fmt(Math.round(k))} personas`;
+  const kFrase = k => k < 1.5 ? "calzas con todo lo que escribiste, y casi nadie más en Chile." : "en Chile calzan con todo lo que escribiste.";
 
   async function preRevisar() {
     const texto = $("#pre-texto").value.trim();
-    if (!texto) return;
-    const r = await Servicio.preenvio(texto);
     const el = $("#pre-res");
-    const atrs = r.atributos.map(a => `<div class="atr"><div><b>${esc(TIPO[a.tipo] || a.tipo)}</b>${a.sensible ? ' <span class="chip sens">Sensible</span>' : ""}<br><span>${esc(a.evidencia)}</span>${a.generalizacion ? ` <span class="mut">→ ${esc(a.generalizacion)}</span>` : ""}</div><span class="mono">1 de cada ${fmt(Math.round(1 / a.p))}</span></div>`).join("");
+    if (!texto) { $("#pre-texto").focus(); $("#pre-texto").setAttribute("aria-invalid", "true"); return; }
+    $("#pre-texto").removeAttribute("aria-invalid");
+    const btn = $("#pre-btn"); btn.disabled = true; btn.textContent = "Revisando…";
+    let r;
+    try { r = await Servicio.preenvio(texto); }
+    catch (e) { el.className = "card stack"; el.innerHTML = `<p class="aviso">No pudimos revisar el mensaje. Inténtalo de nuevo.</p>`; return; }
+    finally { btn.disabled = false; btn.textContent = "Revisar mensaje"; }
+    const atrs = r.atributos.map(a => `<li><div><b>${esc(TIPO[a.tipo] || a.tipo)}</b>${a.sensible ? ' <span class="chip sens">Sensible</span>' : ""}<span>${esc(a.evidencia)}${a.generalizacion ? ` <span class="mut">→ ${esc(a.generalizacion)}</span>` : ""}</span></div><span class="mono mut">1 de cada ${fmt(Math.round(1 / a.p))}</span></li>`).join("");
     const rw = r.reescritura;
+    el.className = "card stack";
     el.innerHTML = `
-      <h2>Lo que se deduce de tu mensaje</h2>
-      <div class="doc" style="font:var(--t-body);white-space:pre-wrap">${marcarPre(texto, r.atributos)}</div>
-      <div class="k"><b>${esc(kTxt(r.k))}</b><span class="nivel" data-n="${r.nivel}">Riesgo ${{ critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" }[r.nivel]}</span></div>
-      <p>calzan con todo lo que escribiste, en todo Chile. ${esc(r.mensaje)}</p>
+      <div class="k" data-n="${r.nivel}"><b>${esc(kTxt(r.k))}</b><span class="nivel" data-n="${r.nivel}">Riesgo ${NIVEL[r.nivel] || r.nivel}</span></div>
+      <p class="frase">${esc(kFrase(r.k))}</p>
+      <div class="doc prosa">${marcarPre(texto, r.atributos)}</div>
       ${(r.advertencias || []).map(a => `<p class="aviso">${esc(a)}</p>`).join("")}
-      <div class="atrs">${atrs}</div>
-      ${rw ? `<h3>Versión que te vuelve a esconder</h3><div class="reesc">${esc(rw.texto)}</div>
-        <p>Con esta versión calzan <b>${esc(kTxt(rw.k))}</b>. Tu pregunta sigue igual.</p>
-        <div class="row"><button class="btn pri" id="pre-usar">Usar esta versión</button><button class="btn" id="pre-copiar">Copiar</button></div>` : `<p>No hace falta cambiar nada.</p>`}
-      <p class="nota">${esc(r.supuestos || "")} ${r.origen === "local" ? "Revisado en este equipo: el mensaje no salió del navegador." : "Revisado por Argus; el texto no se guarda."}</p>`;
-    el.classList.remove("hide");
+      ${rw ? `<div class="reesc"><h3>Envíalo así</h3><p>${esc(rw.texto)}</p><p class="mut">Con esta versión calzan ${esc(kTxt(rw.k).toLowerCase())}. Tu pregunta sigue igual.</p>
+        <div class="row"><button class="btn pri" id="pre-copiar">Copiar esta versión</button><button class="btn" id="pre-usar">Revisarla de nuevo</button></div></div>` : `<div class="card ok-card"><h3>Puedes enviarlo</h3><p>No hace falta cambiar nada.</p></div>`}
+      <details class="plain"><summary>Qué te delata <span class="cuenta">${r.atributos.length}</span></summary><ul class="atrs">${atrs}</ul></details>
+      <details class="plain"><summary>Cómo lo calculamos</summary><p class="mut" style="margin-top:var(--sp2)">${esc(r.supuestos || "")} ${r.origen === "local" ? "Revisado en este equipo: el mensaje no salió del navegador." : "Revisado por Argus; el texto no se guarda."}</p></details>`;
     if (rw) {
       $("#pre-usar").onclick = () => { $("#pre-texto").value = rw.texto; preRevisar(); };
-      $("#pre-copiar").onclick = async () => { try { await navigator.clipboard.writeText(rw.texto); $("#pre-copiar").textContent = "Copiado"; } catch { $("#pre-copiar").textContent = "No se pudo copiar"; } };
+      $("#pre-copiar").onclick = async () => { try { await navigator.clipboard.writeText(rw.texto); $("#pre-copiar").textContent = "Copiado"; } catch { $("#pre-texto").value = rw.texto; $("#pre-copiar").textContent = "Pegado arriba"; } };
     }
+    if (matchMedia("(max-width:900px)").matches) el.scrollIntoView({ block: "start" });
   }
 
   /* ═══════════════════════ Vista: Asistente (chat) ═══════════════════════ */
@@ -866,8 +891,8 @@
       if (t && (this.modo === "mensaje" || t.length > 50)) {
         const r = await Servicio.preenvio(t);
         const lista = r.atributos.map(a => `• ${TIPO[a.tipo] || a.tipo}: ${a.evidencia}${a.sensible ? " (sensible)" : ""}`).join("\n");
-        const msgs = [{ texto: `Con ese mensaje te pueden acotar a ${kTxt(r.k)} en Chile. Riesgo ${{ critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" }[r.nivel]}.\n\nLo que te delata:\n${lista || "• Nada en particular."}` }];
-        if (r.reescritura) msgs.push({ texto: `Te propongo enviarlo así (calzan ${kTxt(r.reescritura.k)}):\n\n${r.reescritura.texto}`, botones: [{ id: "usar", texto: "Usar esta versión" }, { id: "revisar_mensaje", texto: "Revisar otro mensaje" }] });
+        const msgs = [{ texto: `${r.k < 1.5 ? "Con ese mensaje te pueden identificar: calzas solo tú en Chile" : `Con ese mensaje te pueden acotar a ${kTxt(r.k)} en Chile`}. Riesgo ${{ critico: "crítico", alto: "alto", medio: "medio", bajo: "bajo" }[r.nivel]}.\n\nLo que te delata:\n${lista || "• Nada en particular."}` }];
+        if (r.reescritura) msgs.push({ texto: `Te propongo enviarlo así (calzan ${kTxt(r.reescritura.k).toLowerCase()}):\n\n${r.reescritura.texto}`, botones: [{ id: "usar", texto: "Usar esta versión" }, { id: "revisar_mensaje", texto: "Revisar otro mensaje" }] });
         return msgs;
       }
       return [{ texto: "No te entendí. ¿Qué quieres hacer?", botones: MENU }];
@@ -914,7 +939,8 @@
       const total = this.r.quien ? fl.length : (this.r.quien === undefined ? 5 : fl.length);
       const val = this.r[k] || (q.tipo === "varios" ? [] : null);
       el.innerHTML = `
-        <h2>${q.t}</h2>
+        <div class="prog" role="progressbar" aria-label="Avance del diagnóstico" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${this.i + 1}"><i style="width:${Math.round((this.i + 1) / total * 100)}%"></i></div>
+        <h2 tabindex="-1" id="d-q">${q.t}</h2>
         <div class="resp" role="${q.tipo === "uno" ? "radiogroup" : "group"}">${q.ops.map(([id, t, d]) => `<label><input type="${q.tipo === "uno" ? "radio" : "checkbox"}" name="d-${k}" value="${id}" ${(q.tipo === "uno" ? val === id : val.includes(id)) ? "checked" : ""}><span><b>${t}</b>${d ? `<small>${d}</small>` : ""}</span></label>`).join("")}</div>
         <div class="row"><button class="btn pri" id="d-sig" ${(q.tipo === "uno" ? !val : !val.length) ? "disabled" : ""}>${this.i === fl.length - 1 && this.r.quien ? "Ver mi plan" : "Siguiente"}</button>${this.i > 0 ? '<button class="btn" id="d-atras">Atrás</button>' : '<button class="btn" id="d-saltar">Saltar e ir directo a revisar</button>'}<span class="paso">${this.i + 1} de ${total}</span></div>
         ${this.i === 0 ? '<p class="nota">Son preguntas sobre tu negocio y dónde guardas los datos, no sobre las personas. Las respuestas se quedan en este navegador.</p>' : ""}`;
@@ -927,6 +953,7 @@
         if (q.tipo === "uno") setTimeout(() => this.siguiente(), 180);
       });
       $("#d-sig").onclick = () => this.siguiente();
+      if (this.i > 0) $("#d-q").focus({ preventScroll: true });
       $("#d-atras") && ($("#d-atras").onclick = () => { this.i--; this.pintar(); });
       $("#d-saltar") && ($("#d-saltar").onclick = () => ir("revisar"));
     },
@@ -959,17 +986,17 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
       if (d.includes("papel")) cards.push(`<div class="card"><div class="row" style="justify-content:space-between"><h3>Tus registros en papel</h3><span class="tag">Guía</span></div>
         <ol class="guia"><li>Guarda fichas y carpetas bajo llave, con una lista de quién puede abrirlas.</li><li>Digitaliza solo lo que usas seguido; lo demás, define cuánto tiempo guardarlo.</li><li>Sube fotos o escaneos: Argus los lee y te dice qué es sensible.</li></ol>
         <p class="mut">La lectura de fotos (OCR) corre en el servidor de Argus; en esta demo usa la ficha de ejemplo, ya pasada a texto.</p><div class="row"><button class="btn sm" data-ej-ir="ficha">Ver la ficha de ejemplo</button></div></div>`);
-      cards.push(`<div class="card ${cards.length % 2 ? "" : "full"}"><div class="row" style="justify-content:space-between"><h3>${r.canal === "chat" ? "Tu asistente por chat" : "También por chat"}</h3><span class="tag">$9.990 al mes</span></div>
+      cards[r.canal === "chat" ? "unshift" : "push"](`<div class="card"><div class="row" style="justify-content:space-between"><h3>${r.canal === "chat" ? "Tu asistente por chat" : "También por chat"}</h3><span class="tag">$9.990 al mes</span></div>
         <p>Protege los datos de tu negocio desde WhatsApp por $9.990 mensuales. Nosotros nos encargamos de la documentación.</p><div class="row"><button class="btn ${r.canal === "chat" ? "pri" : ""} sm" data-ir="asistente">Abrir el asistente</button></div></div>`);
       el.innerHTML = `<div class="diag-top"><h2>Esto es lo que te recomiendo</h2><button class="btn sm" id="d-rehacer">Rehacer el diagnóstico</button></div>
-        <p class="frase">${esc(frase)}</p><div class="herr">${cards.join("")}</div>`;
+        <p class="frase">${esc(frase)}</p><div class="herr">${cards.map((c, i) => i === 0 ? c.replace('<div class="card', '<div class="card pri-card').replace(/<span class="tag">[^<]*<\/span>/, '<span class="chip pri-chip">Empieza aquí</span>').replace('class="btn sm"', 'class="btn pri sm"') : c).join("")}</div>`;
       this.enlazar(el);
     },
     planPersona() {
       const el = $("#diag"), p = this.r.preocupa || [];
       const cards = [];
       if (p.includes("mensajes")) cards.push(`<div class="card"><h3>Antes de enviar</h3><p>Pega lo que vas a mandar y te digo qué se deduce de ti y a cuántas personas te acota, con una versión que te vuelve a esconder.</p><div class="row"><button class="btn pri sm" data-ir="antes">Revisar un mensaje</button></div></div>`);
-      if (p.includes("rastro")) cards.push(`<div class="card"><h3>Tu rastro en internet</h3><p>Argus Personas busca lo publicado sobre ti, solo desde datos que pruebas que son tuyos (ClaveÚnica, código por correo o SMS), y pide que lo borren.</p><div class="row">${location.protocol.startsWith("http") ? '<a class="btn sm" href="/">Abrir Argus Personas</a>' : '<span class="tag">Disponible con el servidor de Argus</span>'}</div></div>`);
+      if (p.includes("rastro")) cards.push(`<div class="card"><h3>Tu rastro en internet</h3><p>Argus Personas busca lo publicado sobre ti, solo desde datos que pruebas que son tuyos (ClaveÚnica, código por correo o SMS), y pide que lo borren.</p><div class="row">${location.protocol.startsWith("http") ? '<a class="btn sm" href="/panel">Abrir Argus Personas</a>' : '<span class="tag">Disponible con el servidor de Argus</span>'}</div></div>`);
       if (p.includes("empresas")) cards.push(`<div class="card full"><h3>Pide a una empresa tus datos</h3><p>Hoy la Ley 19.628 te da derecho a saber qué datos tiene una empresa sobre ti y a pedir que los corrija o borre. Desde octubre de 2027, la Ley 21.719 lo amplía. Te dejo la carta lista para completar.</p><div class="row"><button class="btn sm" id="d-carta">Descargar carta</button></div></div>`);
       el.innerHTML = `<div class="diag-top"><h2>Esto es lo que te recomiendo</h2><button class="btn sm" id="d-rehacer">Rehacer el diagnóstico</button></div>
         <div class="herr">${cards.join("")}</div>`;
@@ -1018,7 +1045,6 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
     ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
     ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
     drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) revisar(f); });
-    $("#otra").onclick = () => { $("#analisis").classList.add("hide"); $("#entrega").classList.add("hide"); $("#subir").classList.remove("hide"); inp.value = ""; };
   }
   function chatUI() {
     $("#compose").onsubmit = e => { e.preventDefault(); const v = $("#chat-in").value.trim(); if (!v) return; $("#chat-in").value = ""; Chat.texto(v); };
@@ -1030,6 +1056,9 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
 
   async function init() {
     renderEjemplos(); renderPreEjemplos(); subida(); chatUI(); Diag.pintar();
+    // El logo lleva a la landing cuando hay servidor; sin servidor, al diagnóstico.
+    $(".brand").href = location.protocol.startsWith("http") ? "/" : "#diagnostico";
+    if (!location.protocol.startsWith("http")) $(".brand").onclick = e => { e.preventDefault(); ir("diagnostico"); };
     const on = await API.probe();
     const m = $("#modo");
     m.dataset.api = on ? "on" : "off";
