@@ -48,3 +48,6 @@ pre { white-space:pre-wrap; background:#0d1117; border:1px solid var(--line); bo
 .pe-safe { border-left:3px solid var(--acc); padding:6px 10px; background:#0d1117; margin:8px 0; }
 
 .citas { margin:8px 0; } .citas summary { cursor:pointer; color:var(--mut); font-size:13px; } .citas ul { margin:6px 0 0 18px; padding:0; } .citas li { margin:4px 0; font-size:13px; }
+
+/* Nunca fuente mono: pre, code y similares usan la fuente del panel. */
+pre,code,kbd,samp{font-family:inherit}

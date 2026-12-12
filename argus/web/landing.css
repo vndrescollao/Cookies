@@ -22,7 +22,7 @@
 .landing .nav a{padding:var(--sp2) var(--sp3);border-radius:var(--r);text-decoration:none;color:var(--mut);font-weight:500;font-size:15px}
 .landing .nav a:hover{color:var(--ink);background:var(--surf)}
 .landing .hero{padding:var(--sp9) 0 var(--sp8);border-bottom:1px solid var(--line)}
-.landing .hero .wrap{display:grid;grid-template-columns:1.1fr 0.9fr;gap:var(--sp8);align-items:center}
+.landing .hero .wrap{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp8);align-items:center}
 .landing .hero h1{font:600 56px/62px var(--f);letter-spacing:-0.025em}
 .landing .hero h1 span{color:var(--mut)}
 .landing .hero .acc{display:flex;gap:var(--sp3);flex-wrap:wrap;margin-top:var(--sp7)}
@@ -122,18 +122,18 @@
 
 /* ═══ Portada: «el ojo que vigila» (vigia.js). Conversación falsa que se difumina hacia el ojo; datos que siguen el cursor. ═══ */
 .ojo-vivo.guiado .pupila{animation:none}
-.landing .vig{position:relative;border:1px solid var(--line);border-radius:var(--rf);background:var(--surf);height:540px;overflow:hidden;touch-action:pan-y}
-.landing .vig-ojo{position:absolute;left:50%;top:5%;width:118px;height:auto;margin-left:-59px;color:var(--ink);z-index:2}
+.landing .vig{position:relative;height:640px;margin:calc(-1 * var(--sp7)) calc(-1 * var(--sp6));overflow:hidden;touch-action:pan-y;border-radius:48px;background:radial-gradient(closest-side at 50% 46%,var(--surf) 0,var(--surf) 55%,transparent 100%)}
+.landing .vig-ojo{position:absolute;left:50%;top:6%;width:136px;height:auto;margin-left:-68px;color:var(--ink);z-index:2}
 .landing .vig-dato{position:absolute;z-index:3;white-space:nowrap;border:1px solid var(--line2);background:var(--bg);border-radius:var(--r);padding:var(--sp1) var(--sp3);font:400 13px/20px var(--fm);color:var(--ink);cursor:pointer;will-change:transform}
 .landing .vig-dato:hover{border-color:var(--ink)}
 .landing .vig-dato[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.landing .vig-chat{position:absolute;left:0;right:0;top:22%;bottom:0;padding:0 var(--sp5) var(--sp4);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
-.landing .vig-vela{position:absolute;left:0;right:0;top:22%;height:42%;z-index:1;pointer-events:none;background:linear-gradient(to bottom,var(--surf) 0,var(--surf) 18%,transparent 100%)}
+.landing .vig-chat{position:absolute;left:6%;right:6%;top:24%;bottom:var(--sp5);padding:0 var(--sp4);-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 10%,rgba(0,0,0,.25) 32%,#000 62%);mask-image:linear-gradient(to bottom,transparent 0,transparent 10%,rgba(0,0,0,.25) 32%,#000 62%);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.landing .vig-vela{display:none}
 .landing .vig-b{flex:none;display:grid;grid-template-columns:64px 1fr;gap:var(--sp3);padding:var(--sp2) 0;border-top:1px solid var(--line);font-size:14px;line-height:21px}
 .landing .vig-b b{font-weight:600;color:var(--pri)}
 .landing .vig-b.out b{color:var(--ink)}
 .landing .vig-arch{font:400 13px/20px var(--fm)}
 .landing .vig-esc span{color:var(--mut)}
-@media (max-width:600px){.landing .vig{height:500px}.landing .vig-dato{font-size:12px}.landing .vig-extra{display:none}}
+@media (max-width:600px){.landing .vig{height:540px;margin:0 calc(-1 * var(--sp4));border-radius:32px}.landing .vig-dato{font-size:12px}.landing .vig-extra{display:none}}
 .landing .vig-esc .puntos::after{animation:puntos 1.2s steps(1,end) infinite}
 @media (prefers-reduced-motion:reduce){.landing .vig-esc .puntos::after{animation:none;content:"…"}}

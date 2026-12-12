@@ -423,3 +423,6 @@ textarea[aria-invalid=true]{border-color:var(--s)}
 .hall-mas p{max-width:70ch;margin-top:var(--sp2)}
 .hall .seg-opc{justify-content:flex-end}
 @media (max-width:760px){.hall{grid-template-columns:minmax(0,1fr)}.hall .seg-opc{justify-content:flex-start}}
+
+/* Nunca fuente mono en el sitio: pre, code y similares heredan la del cuerpo. */
+pre,code,kbd,samp{font-family:var(--fm)}
