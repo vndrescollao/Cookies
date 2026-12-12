@@ -122,7 +122,7 @@ const feed = (html) => { const li = document.createElement("li"); li.innerHTML =
 
 $("#scanBtn").onclick = async () => {
   if (!scopeToken) scopeToken = (await api("/identity/scope", { method: "POST" })).scope_token;
-  initGraph(); $("#feed").innerHTML = ""; $("#risk").innerHTML = ""; $("#findings").innerHTML = "";
+  initGraph(); $("#feed").innerHTML = ""; $("#risk").innerHTML = ""; $("#findings").innerHTML = ""; $("#budget").innerHTML = "";
   $("#scanBtn").disabled = true;
   let scan;
   try { scan = await api("/scans", { method: "POST", body: JSON.stringify({ scope_token: scopeToken }) }); }
@@ -130,8 +130,10 @@ $("#scanBtn").onclick = async () => {
   const es = new EventSource(scan.stream);
   es.addEventListener("inicio", (e) => {
     JSON.parse(e.data).semillas.forEach((s) => { addNode({ id: "seed:" + s.id, label: `${s.kind}: ${s.value}`, color: COLORS.semilla, size: 18 }); addEdge("yo", "seed:" + s.id); });
-    feed("Escaneo iniciado con alcance firmado.");
+    const b = JSON.parse(e.data).presupuesto;
+    feed(`Escaneo iniciado con alcance firmado. Presupuesto: ${Math.round(b.limite_s)} s, ${b.herramientas.max} herramientas, ${b.llm.max} llamadas al modelo.`);
   });
+  es.addEventListener("presupuesto", (e) => { feed(`<span class="no">⏱ ${esc(JSON.parse(e.data).aviso)}</span>`); });
   es.addEventListener("agente", (e) => { const d = JSON.parse(e.data); feed(`🤖 <b>${esc(d.agente)}</b> ${esc(d.estado)}`); });
   es.addEventListener("herramienta", (e) => { const d = JSON.parse(e.data); feed(`🔧 ${esc(d.tool)}: <span class="${d.estado === "ok" ? "ok" : "no"}">${esc(d.estado)}</span> · ${d.hallazgos} hallazgos ${d.motivo ? "· " + esc(d.motivo) : ""}`); });
   es.addEventListener("hallazgo", (e) => {
@@ -146,9 +148,18 @@ $("#scanBtn").onclick = async () => {
     $("#risk").innerHTML = `<div class="score ${r.level === "alto" ? "bad" : r.level === "medio" ? "no" : "ok"}">${r.score}<small>/100</small></div>
       <p>${esc(r.resumen)}</p><ul>${r.prioridades.map((p) => `<li>${esc(p)}</li>`).join("")}</ul><p class="hint">Análisis: ${esc(r.modo)}</p>`;
   });
-  es.addEventListener("fin", async (e) => { es.close(); feed("✅ Listo."); $("#scanBtn").disabled = false; lastScan = JSON.parse(e.data).scan_id; showFindings(lastScan); });
+  es.addEventListener("fin", async (e) => { es.close(); feed("✅ Listo."); $("#scanBtn").disabled = false; const d = JSON.parse(e.data); lastScan = d.scan_id; showBudget(d.presupuesto, d.hallazgos); showFindings(lastScan); });
   es.addEventListener("error", (e) => { if (e.data) feed(`<span class="bad">${esc(JSON.parse(e.data).mensaje)}</span>`); es.close(); $("#scanBtn").disabled = false; });
 };
+
+const CORTE = { tiempo: "se acabó el tiempo", herramientas: "se alcanzó el tope de herramientas", llm: "se alcanzó el tope de llamadas al modelo" };
+function showBudget(b, total) {
+  if (!b) return;
+  const corte = b.corte ? `<span class="no">Corte: ${b.motivos_corte.map((m) => CORTE[m] || m).join(", ")}. Resultados parciales.</span>` : `<span class="ok">Sin corte.</span>`;
+  $("#budget").innerHTML = `Tiempo usado: ${b.usado_s} de ${Math.round(b.limite_s)} s · Herramientas: ${b.herramientas.usadas} de ${b.herramientas.max}` +
+    ` (${esc(b.herramientas.nombres.join(", ") || "ninguna")}) · Modelo: ${b.llm.usadas} de ${b.llm.max} llamadas · ${corte}` +
+    (total === 0 ? `<br>No encontré nada con estas semillas. En la demo solo existen los perfiles ficticios; Argus no inventa resultados.` : "");
+}
 
 async function showFindings(scanId) {
   const s = await api(`/scans/${scanId}`);

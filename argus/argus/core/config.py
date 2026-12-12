@@ -44,6 +44,12 @@ ANTHROPIC_ZDR = _bool("ARGUS_ANTHROPIC_ZDR", False)
 # Antes de enviar: tamaño mínimo del grupo (k) que se considera aceptable (ADR 0013)
 PREENVIO_K = float(env("ARGUS_PREENVIO_K", "50") or 50)
 
+# Presupuesto de cada Tarea (ADR 0017): tiempo total y topes de llamadas. Al agotarse, la
+# Tarea termina con resultados parciales y lo informa.
+PRESUPUESTO_S = float(env("ARGUS_PRESUPUESTO_S", "180") or 180)
+PRESUPUESTO_LLM = int(env("ARGUS_PRESUPUESTO_LLM", "4") or 4)
+PRESUPUESTO_HERRAMIENTAS = int(env("ARGUS_PRESUPUESTO_HERRAMIENTAS", "40") or 40)
+
 DEMO_MODE = _bool("DEMO_MODE", True)
 # De dónde salen los Hallazgos de Personas (ADR 0011): «simuladas» (perfiles
 # ficticios, sin red) o «reales». Por defecto sigue a DEMO_MODE.

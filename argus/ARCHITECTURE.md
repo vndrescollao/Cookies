@@ -441,6 +441,7 @@ VIH» (k ≈ 150): conserva la pregunta y deja la salud intacta.
 | `ARGUS_LLM_SOLO_LOCAL` | Todos los roles al modelo local | No (`false`) |
 | `ANTHROPIC_MODEL`, `ANTHROPIC_MODEL_RAPIDO` | Modelo fuerte y rápido (`claude-opus-5-5`, `claude-sonnet-5-5`) | No |
 | `ARGUS_MODELO_<ROL>`, `ARGUS_ESFUERZO_<ROL>` | Modelo o esfuerzo de un rol puntual | No |
+| `ARGUS_PRESUPUESTO_S`, `ARGUS_PRESUPUESTO_HERRAMIENTAS`, `ARGUS_PRESUPUESTO_LLM` | Presupuesto de cada Tarea: 180 s, 40 herramientas, 4 llamadas al modelo (ADR 0017) | No |
 | `ARGUS_ANTHROPIC_ZDR` | La organización declara retención cero con Anthropic (ADR 0014) | No (`false`) |
 | `WHATSAPP_*` | Verificación, firma y envío del Bot por WhatsApp (ADR 0015) | No (sin ellas, envío simulado) |
 | `ARGUS_FUENTES` | `simuladas` (perfiles ficticios, sin red) o `reales` | No (sigue a `DEMO_MODE`) |
@@ -466,7 +467,7 @@ VIH» (k ≈ 150): conserva la pregunta y deja la salud intacta.
 
 ## 12. Qué está probado y qué no
 
-`pytest` corre 81 pruebas. Con `ARGUS_TEST_PG_URL` apuntando a un Postgres, las de remediación corren
+`pytest` corre 90 pruebas. Con `ARGUS_TEST_PG_URL` apuntando a un Postgres, las de remediación corren
 también contra él.
 
 | Afirmación | Prueba | Estado |
@@ -497,6 +498,9 @@ también contra él.
 | La reescritura alcanza k y es la de menor costo | `test_minimal_rewrite_reaches_target_and_keeps_the_question`, `test_rewrite_is_minimal_cost` | medido |
 | El mensaje no queda en la bitácora | `test_text_is_never_written_to_the_audit_log` | medido |
 | Sin modelo local, un rol sensible va a Anthropic solo con ZDR declarada, nunca a otro proveedor | `test_sensitive_roles_go_to_anthropic_only_with_declared_zdr`, `test_local_model_wins_over_zdr_and_solo_local_wins_over_everything` | medido |
+| Una búsqueda se corta por tiempo o por tope de herramientas y entrega lo parcial | `test_time_budget_cuts_a_slow_search`, `test_tool_cap_cuts_cleanly_and_keeps_partial_results` | medido |
+| El modelo recibe el tiempo que le queda y el catálogo de herramientas | `test_model_gets_remaining_time_and_tool_catalog` | medido (modelo simulado) |
+| Un nombre que no está en los perfiles no devuelve nada inventado | `test_unknown_name_finds_nothing_and_invents_nothing` | medido |
 | Cada rol usa su modelo (Opus o Sonnet) y esfuerzo, cambiables por rol | `test_each_role_gets_its_model_and_effort` | medido (cliente simulado) |
 | Cada formato se corrige sobre una copia y el original no cambia | `test_each_example_is_analyzed_and_corrected_on_a_copy` | medido (5 formatos) |
 | El Detalle de cambios no muestra RUT ni tarjetas completas | idem | medido |
@@ -570,3 +574,4 @@ En forma de cortes verticales: cada uno atraviesa todas las capas y se puede dem
 | [0014](docs/adr/0014-datos-sensibles-solo-local-o-zdr.md) | Datos sensibles: modelo local o nube con retención cero declarada |
 | [0015](docs/adr/0015-bot-con-motor-unico-y-adaptadores.md) | Bot: un motor de chat determinista y un adaptador por canal |
 | [0016](docs/adr/0016-archivo-corregido-sobre-copia.md) | Archivo corregido: siempre sobre una copia, con el detalle de cada cambio |
+| [0017](docs/adr/0017-presupuesto-por-tarea.md) | Presupuesto por Tarea: tiempo total, topes de llamadas y corte limpio |

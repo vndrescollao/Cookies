@@ -191,7 +191,9 @@ _Evitar:_ job, escaneo (en documentos nuevos; la API todavía dice `scan`).
 Donde corre una Tarea, creado para ella y destruido al terminar, con salida a red controlada.
 
 **Presupuesto**
-Lo máximo que una Tarea puede gastar: tiempo, dinero en modelo y número de Relevos.
+Lo máximo que una Tarea puede gastar: tiempo total, llamadas a Herramientas y llamadas al modelo
+(y, cuando existan, Relevos). Al agotarse hay **corte**: la Tarea termina con resultados parciales
+y lo informa (ADR 0017).
 
 **Punto de control**
 Estado guardado de una Tarea desde el que otro Relevo puede continuar sin repetir trabajo.
