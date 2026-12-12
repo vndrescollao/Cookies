@@ -20,7 +20,8 @@
 <header class="top">
   <a class="brand" href="#" aria-label="Argus, inicio"><svg viewBox="10 2 116 146"><use href="#ojo"/></svg><h1>Argus</h1></a>
   <nav class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-view="revisar">Revisar archivos</button>
+    <button role="tab" aria-selected="true" data-view="diagnostico">Diagnóstico</button>
+    <button role="tab" aria-selected="false" data-view="revisar">Revisar archivos</button>
     <button role="tab" aria-selected="false" data-view="antes">Antes de enviar</button>
     <button role="tab" aria-selected="false" data-view="asistente">Asistente</button>
   </nav>
@@ -28,8 +29,13 @@
 </header>
 
 <main>
+  <!-- ============ DIAGNÓSTICO INICIAL ============ -->
+  <section class="view" id="v-diagnostico">
+    <div class="card diag" id="diag"></div>
+  </section>
+
   <!-- ============ REVISAR ============ -->
-  <section class="view" id="v-revisar">
+  <section class="view hide" id="v-revisar">
     <div class="card" id="subir">
       <div class="drop" id="drop">
         <h2>Sube tu base o un documento</h2>
