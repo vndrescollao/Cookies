@@ -83,6 +83,8 @@
     return { nombre, url: URL.createObjectURL(blob), blob };
   }
   const ext = n => (n.split(".").pop() || "").toLowerCase();
+  // El ojo de Argus, animado a baja tasa de cuadros (ver .ojo-vivo en prototipo.css).
+  const OJO = cls => `<svg class="ojo-vivo ${cls || ""}" viewBox="10 2 116 146" aria-hidden="true"><path d="M18 142 C34 104 54 56 70 22 C76 8 84 8 88 22 C98 58 108 104 118 142 C112 116 106 104 100 98 C88 84 58 84 44 100 C58 114 90 114 100 98" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g class="pupila"><circle class="iris" cx="72" cy="99" r="7"/></g></svg>`;
 
   /* ═══════════════════════ Detectores ═══════════════════════ */
   function rutDV(n) { let s = 0, m = 2; for (const d of String(n).split("").reverse()) { s += +d * m; m = m === 7 ? 2 : m + 1; } const r = 11 - s % 11; return r === 11 ? "0" : r === 10 ? "K" : String(r); }
@@ -649,7 +651,7 @@
     window.scrollTo(0, 0);
     $("#c-titulo").textContent = `Revisando ${file.name}`;
     const ol = $("#pasos");
-    ol.innerHTML = PASOS.map(p => `<li>${p}</li>`).join("");
+    ol.innerHTML = PASOS.map(p => `<li><span>${p}<span class="puntos" aria-hidden="true"></span></span></li>`).join("");
     const lis = $$("li", ol);
     const prom = Servicio.analizar(file).then(r => ({ r }), e => ({ e }));
     for (let i = 0; i < lis.length; i++) { lis[i].className = "on"; await sleep(i === 2 ? 600 : 350); lis[i].className = "ok"; }
@@ -887,6 +889,7 @@
     if (!texto) { $("#pre-texto").focus(); $("#pre-texto").setAttribute("aria-invalid", "true"); return; }
     $("#pre-texto").removeAttribute("aria-invalid");
     const btn = $("#pre-btn"); btn.disabled = true; btn.textContent = "Revisando…";
+    if (el.classList.contains("vacio")) $(".ojo-vivo", el)?.classList.add("busca");
     let r;
     try { r = await Servicio.preenvio(texto); }
     catch (e) { el.className = "card stack"; el.innerHTML = `<p class="aviso">No pudimos revisar el mensaje. Inténtalo de nuevo.</p>`; return; }
@@ -927,10 +930,12 @@
     },
     async recibir(mensajes) {
       for (const m of mensajes) {
-        const t = document.createElement("div"); t.className = "typing"; t.textContent = "Argus está escribiendo…";
+        const t = document.createElement("div"); t.className = "typing";
+        t.innerHTML = `${OJO("mini busca")}<span>Argus está escribiendo<span class="puntos" aria-hidden="true"></span></span>`;
         $("#msgs").appendChild(t); $("#msgs").scrollTop = $("#msgs").scrollHeight;
+        $("#chat-av svg").classList.add("busca");
         await sleep(Math.min(900, 250 + (m.texto || "").length * 4));
-        t.remove();
+        t.remove(); $("#chat-av svg").classList.remove("busca");
         this.pintar(m, "in");
       }
     },
