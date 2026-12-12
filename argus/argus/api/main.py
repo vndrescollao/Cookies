@@ -245,11 +245,13 @@ def audit_log():
 @app.get("/")
 def sitio():
     # Portada y prototipo son una sola página con ruteo por hash (#/diagnostico, #/revisar…).
-    return FileResponse(WEB / "prototipo.html")
+    return FileResponse(WEB / "prototipo.html", headers=SIN_CACHE)
 
 
 # Recursos de la página del sitio, servidos en la raíz para que sus rutas relativas
 # funcionen igual con servidor y abriendo el archivo con doble clic.
+# La demo se actualiza seguido: el navegador revalida en cada carga (ETag) en vez de usar una copia vieja.
+SIN_CACHE = {"Cache-Control": "no-cache"}
 SITIO_RECURSOS = {"prototipo.css", "landing.css", "prototipo.js", "prototipo-zip.js", "prototipo-datos.js"}
 
 
@@ -258,7 +260,7 @@ def sitio_recurso(nombre: str, ext: str):
     archivo = f"{nombre}.{ext}"
     if archivo not in SITIO_RECURSOS:
         raise HTTPException(404, "No encontrado")
-    return FileResponse(WEB / archivo)
+    return FileResponse(WEB / archivo, headers=SIN_CACHE)
 
 
 @app.get("/panel")
