@@ -14,7 +14,7 @@
 
   /* ═══════════════════════ API ═══════════════════════ */
   const API = {
-    base: params.get("api") || (location.protocol.startsWith("http") ? location.origin : ""),
+    base: params.get("api") || (location.protocol.startsWith("http") && !location.hostname.endsWith("github.io") ? location.origin : ""),
     on: false,
     logEl: null,
     log(line) {
@@ -1006,7 +1006,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA public TO argus_lectura;</pre>
       const el = $("#diag"), p = this.r.preocupa || [];
       const cards = [];
       if (p.includes("mensajes")) cards.push(`<div class="card"><h3>Antes de enviar</h3><p>Pega lo que vas a mandar y te digo qué se deduce de ti y a cuántas personas te acota, con una versión que te vuelve a esconder.</p><div class="row"><button class="btn pri sm" data-ir="antes">Revisar un mensaje</button></div></div>`);
-      if (p.includes("rastro")) cards.push(`<div class="card"><h3>Tu rastro en internet</h3><p>Argus Personas busca lo publicado sobre ti, solo desde datos que pruebas que son tuyos (ClaveÚnica, código por correo o SMS), y pide que lo borren.</p><div class="row">${location.protocol.startsWith("http") ? '<a class="btn sm" href="/panel">Abrir Argus Personas</a>' : '<span class="tag">Disponible con el servidor de Argus</span>'}</div></div>`);
+      if (p.includes("rastro")) cards.push(`<div class="card"><h3>Tu rastro en internet</h3><p>Argus Personas busca lo publicado sobre ti, solo desde datos que pruebas que son tuyos (ClaveÚnica, código por correo o SMS), y pide que lo borren.</p><div class="row">${API.on ? '<a class="btn sm" href="/panel">Abrir Argus Personas</a>' : '<span class="tag">Disponible con el servidor de Argus</span>'}</div></div>`);
       if (p.includes("empresas")) cards.push(`<div class="card full"><h3>Pide a una empresa tus datos</h3><p>Hoy la Ley 19.628 te da derecho a saber qué datos tiene una empresa sobre ti y a pedir que los corrija o borre. Desde octubre de 2027, la Ley 21.719 lo amplía. Te dejo la carta lista para completar.</p><div class="row"><button class="btn sm" id="d-carta">Descargar carta</button></div></div>`);
       el.innerHTML = `${this.cabeza()}
         <div class="herr">${cards.join("")}</div>`;
