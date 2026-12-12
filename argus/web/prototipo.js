@@ -822,7 +822,7 @@
       return t.replace(/\[[A-Z_]+_\d+\]/g, x => por.get(x) || x);
     },
   };
-  function csvDe(rows, sep) { const q = v => { const s = v == null ? "" : String(v); return /["\n;,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }; return rows.map(r => r.map(q).join(sep || ",")).join("\n"); }
+  function csvDe(rows, sep) { const q = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /["\n;,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }; return rows.map(r => r.map(q).join(sep || ",")).join("\n"); }
   async function tokenizar(file) {
     const el = $("#tok-res");
     let meta;
