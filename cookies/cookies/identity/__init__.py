@@ -91,19 +91,19 @@ def add_seed(kind: str, value: str, method: str | None = None) -> dict:
         code = f"{secrets.randbelow(10**6):06d}"
         challenge = _hash_code(code)  # el código nunca se guarda en claro
         if method == "otp_email" and config.RESEND_API_KEY:
-            mailer.send(value, "Tu código de Rastro propio", f"Tu código es {code}. Vence en 10 minutos.")
+            mailer.send(value, "Tu código de Cookies", f"Tu código es {code}. Vence en 10 minutos.")
             out["instructions"] = f"Te enviamos un código a {value}."
         elif method == "otp_sms" and config.TWILIO_ACCOUNT_SID:
-            mailer.send_sms(value, f"Rastro propio: tu código es {code}")
+            mailer.send_sms(value, f"Cookies: tu código es {code}")
             out["instructions"] = f"Te enviamos un SMS a {value}."
         else:
             # Sin proveedor (o SMS): modo demo, el código se muestra en pantalla y consola.
-            print(f"[Rastro] Código para {value}: {code}")
+            print(f"[Cookies] Código para {value}: {code}")
             out["instructions"] = "Modo demo: el código aparece abajo y en la terminal."
             if config.DEMO_MODE:
                 out["demo_code"] = code
     elif method in {"bio_github", "bio_url"}:
-        challenge = "rastro-" + secrets.token_hex(4)
+        challenge = "cookies-" + secrets.token_hex(4)
         out["challenge"] = challenge
         where = "la bio de tu perfil de GitHub" if method == "bio_github" else "la página o post (URL)"
         out["instructions"] = f"Pon el texto «{challenge}» en {where} y luego pulsa verificar."

@@ -1,4 +1,4 @@
-# Rastro propio
+# Cookies
 
 Un agente que encuentra lo que internet sabe de ti y pide que lo borren.
 **Solo busca lo que pruebas que es tuyo**: cada dato de partida (correo, teléfono,
@@ -16,7 +16,7 @@ Necesitas Python 3.11 o superior (`python3 --version`). Si no lo tienes: `brew i
 
 ```bash
 git clone https://github.com/vndrescollao/cookies.git
-cd cookies/rastro-propio
+cd cookies/cookies
 ```
 
 **2. Crea el entorno e instala dependencias** (una sola vez, ~1 minuto)
@@ -54,7 +54,7 @@ Debe decir `✔ La clave funciona`. Si dice `inválida o revocada`, revisa que l
 **5. Levanta la app**
 
 ```bash
-uvicorn rastro.api.main:app --reload
+uvicorn cookies.api.main:app --reload
 ```
 
 Abre **http://localhost:8000**. (Atajo para los pasos 2 a 5: `./scripts/run.sh`.)
@@ -126,7 +126,7 @@ Datos: SQLite (semillas, escaneos, hallazgos, solicitudes, bitácora)
 1. **Alcance firmado.** Al verificar semillas se emite un token firmado (HMAC) con la lista
    de semillas permitidas. Cada herramienta llama a `scope.require()` antes de consultar:
    si el valor no está verificado, la consulta no se hace y queda registrada como bloqueada.
-   Así nadie puede usar Rastro para investigar a otra persona.
+   Así nadie puede usar Cookies para investigar a otra persona.
 2. **Bitácora encadenada.** Cada acción (semilla agregada, verificada, consulta, solicitud)
    guarda el hash de la anterior y una firma. Si alguien borra o edita una línea, `/audit`
    muestra dónde se rompió la cadena. Los códigos OTP y las caras nunca se guardan.
@@ -144,14 +144,14 @@ Datos: SQLite (semillas, escaneos, hallazgos, solicitudes, bitácora)
   Digital, así que hoy se simula; con un Keycloak que la imita el flujo OIDC es el mismo.
 
 **Los agentes no se entrenan, se configuran:** cada uno tiene un prompt de sistema
-(`rastro/agents/*.py`), herramientas permitidas y una salida JSON con esquema fijo
-(salidas estructuradas de la API de Claude). Todo el uso del modelo pasa por `rastro/llm.py`.
+(`cookies/agents/*.py`), herramientas permitidas y una salida JSON con esquema fijo
+(salidas estructuradas de la API de Claude). Todo el uso del modelo pasa por `cookies/llm.py`.
 
 ### Estructura
 
 ```
-rastro-propio/
-  rastro/
+cookies/
+  cookies/      (paquete Python)
     identity/   semillas, verificadores (OTP, bio, carnet, OAuth/OIDC) y alcance firmado
     tools/      set de herramientas OSINT con interfaz común (apis.py, clis.py, chile.py)
     agents/     orquestador, recolectores, resolución, analista, eliminación, bus SSE
@@ -199,14 +199,14 @@ docker run -p 8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADM
   quay.io/keycloak/keycloak start-dev
 ```
 
-En http://localhost:8080 crea un realm `claveunica`, un cliente `rastro` (con autenticación de
+En http://localhost:8080 crea un realm `claveunica`, un cliente `cookies` (con autenticación de
 cliente y redirección `http://localhost:8000/identity/oauth/claveunica/callback`) y un usuario
 con los atributos que entrega ClaveÚnica (`RolUnico` con `numero` y `DV`, y `name`), mapeados
 al *userinfo*. Luego:
 
 ```
 CLAVEUNICA_ISSUER=http://localhost:8080/realms/claveunica
-CLAVEUNICA_CLIENT_ID=rastro
+CLAVEUNICA_CLIENT_ID=cookies
 CLAVEUNICA_CLIENT_SECRET=...
 ```
 

@@ -1,4 +1,4 @@
-"""API de Rastro propio (FastAPI). Arranca con:  uvicorn rastro.api.main:app --reload"""
+"""API de Cookies (FastAPI). Arranca con:  uvicorn cookies.api.main:app --reload"""
 from __future__ import annotations
 
 import asyncio
@@ -30,7 +30,7 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="Rastro propio", version="0.1.0", lifespan=lifespan,
+app = FastAPI(title="Cookies", version="0.1.0", lifespan=lifespan,
               description="Mapea tu exposición en la web y persigue su eliminación.")
 app.include_router(oauth.router)
 _tasks: set[asyncio.Task] = set()

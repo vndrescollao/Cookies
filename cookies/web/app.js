@@ -1,4 +1,4 @@
-// Panel de Rastro propio: sin frameworks, para que corra con solo abrir el navegador.
+// Panel de Cookies: sin frameworks, para que corra con solo abrir el navegador.
 const $ = (s) => document.querySelector(s);
 let scopeToken = null, network = null, nodes = null, edges = null, currentFinding = null;
 let selfieBlob = null, livenessFrames = 0, methods = {};

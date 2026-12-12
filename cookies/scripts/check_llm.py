@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from rastro import config, llm  # noqa: E402
+from cookies import config, llm  # noqa: E402
 
 SCHEMA = {
     "type": "object",

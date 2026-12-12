@@ -29,14 +29,14 @@ LLM_FALLBACKS = _bool("LLM_FALLBACKS", True)
 OPENAI_MODEL = env("OPENAI_MODEL")
 
 DEMO_MODE = _bool("DEMO_MODE", True)
-SECRET = env("RASTRO_SECRET") or secrets.token_hex(32)
+SECRET = env("COOKIES_SECRET") or secrets.token_hex(32)
 
 BRAVE_API_KEY = env("BRAVE_API_KEY")
 HIBP_API_KEY = env("HIBP_API_KEY")
 GITHUB_TOKEN = env("GITHUB_TOKEN")
 
 RESEND_API_KEY = env("RESEND_API_KEY")
-MAIL_FROM = env("MAIL_FROM", "Rastro propio <onboarding@resend.dev>")
+MAIL_FROM = env("MAIL_FROM", "Cookies <onboarding@resend.dev>")
 
 PUBLIC_URL = env("PUBLIC_URL", "http://localhost:8000").rstrip("/")
 GITHUB_CLIENT_ID = env("GITHUB_CLIENT_ID")
@@ -44,8 +44,8 @@ GITHUB_CLIENT_SECRET = env("GITHUB_CLIENT_SECRET")
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET")
 
-DB_PATH = Path(env("RASTRO_DB", str(ROOT / "data" / "rastro.db")))
-USER_AGENT = "RastroPropio/0.1 (hackathon demo)"
+DB_PATH = Path(env("COOKIES_DB", str(ROOT / "data" / "cookies.db")))
+USER_AGENT = "Cookies/0.1 (hackathon demo)"
 TAVILY_API_KEY = env("TAVILY_API_KEY")
 MERCADOPUBLICO_TICKET = env("MERCADOPUBLICO_TICKET")
 

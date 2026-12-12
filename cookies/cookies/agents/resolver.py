@@ -11,9 +11,9 @@ import logging
 
 from .. import llm
 
-log = logging.getLogger("rastro.resolver")
+log = logging.getLogger("cookies.resolver")
 
-SYSTEM = """Eres el agente de resolución de identidad de Rastro propio, un servicio chileno
+SYSTEM = """Eres el agente de resolución de identidad de Cookies, un servicio chileno
 que ayuda a una persona a encontrar SUS PROPIOS datos expuestos en internet para pedir
 su eliminación. Recibes las semillas verificadas de la persona y hallazgos de herramientas
 OSINT. Para cada hallazgo decide si corresponde a esa persona (is_me) o a un homónimo,

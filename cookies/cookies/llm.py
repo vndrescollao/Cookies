@@ -13,7 +13,7 @@ from typing import Any
 
 from . import config
 
-log = logging.getLogger("rastro.llm")
+log = logging.getLogger("cookies.llm")
 
 
 class LLMError(RuntimeError):

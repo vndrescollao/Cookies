@@ -148,7 +148,7 @@ class HIBP(Tool):
     """Have I Been Pwned: en qué filtraciones aparece el correo.
 
     Solo se muestran el nombre de la filtración, su fecha y los TIPOS de datos
-    expuestos. Rastro nunca obtiene ni muestra contraseñas filtradas.
+    expuestos. Cookies nunca obtiene ni muestra contraseñas filtradas.
     """
 
     name = "hibp"

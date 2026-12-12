@@ -13,7 +13,7 @@ from typing import Any
 from .. import audit, config
 from ..identity.scope import Scope, ScopeError
 
-log = logging.getLogger("rastro.tools")
+log = logging.getLogger("cookies.tools")
 
 # Tiempo máximo por herramienta. Medido a ojo en la hackatón; ajústalo si tu red es lenta.
 TIMEOUT_API_S = 15
@@ -144,7 +144,7 @@ class CliTool(Tool):
 
     @staticmethod
     def tmpdir() -> str:
-        return tempfile.mkdtemp(prefix="rastro-")
+        return tempfile.mkdtemp(prefix="cookies-")
 
     @staticmethod
     def read_json(path: str) -> Any:

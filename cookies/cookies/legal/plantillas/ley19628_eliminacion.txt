@@ -16,7 +16,7 @@ dentro de dos días hábiles. De lo contrario, me reservo el derecho de recurrir
 al juez de letras en lo civil (habeas data) y, desde la entrada en vigencia de
 la Ley N° 21.719, de reclamar ante la Agencia de Protección de Datos Personales.
 
-Para acreditar mi identidad, Rastro propio verificó: ${verificacion}.
+Para acreditar mi identidad, Cookies verificó: ${verificacion}.
 
 Atentamente,
 ${nombre}

@@ -10,8 +10,8 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# Datos locales de Rastro (bitácora, casos)
-rastro-propio/data/*.db
-rastro-propio/data/*.sqlite*
+# Datos locales de Cookies (bitácora, casos)
+cookies/data/*.db
+cookies/data/*.sqlite*
 
 .DS_Store
